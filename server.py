@@ -1,5 +1,7 @@
+import copy
 import os
-from typing import Any, Dict, List
+import uuid
+from typing import Any, Dict, List, Optional
 
 import httpx
 from fastapi import FastAPI, HTTPException
@@ -23,6 +25,13 @@ OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY", "").strip()
 DECIDER_URL = "https://openrouter.ai/api/v1/decisions"
 DECIDER_MODEL = "perplexity/pplx-decider-v1.3:free"
 
+CATEGORY_QUERY = {
+    "food": "restaurant",
+    "stay": "hotel",
+    "sight": "tourist attraction",
+    "transit": "train station",
+}
+
 
 class ModifyTripRequest(BaseModel):
     instruction: str
@@ -37,7 +46,7 @@ async def ask_decider(state: List[Any], questions: Dict[str, Any]) -> Dict[str, 
             headers={
                 "Authorization": f"Bearer {OPENROUTER_API_KEY}",
                 "Content-Type": "application/json",
-                "HTTP-Referer": "https://adri-mon.github.io",
+                "HTTP-Referer": allowed_origins[0] if allowed_origins else "https://adri-mon.github.io",
                 "X-OpenRouter-Title": "Wander Itinerary Planner",
             },
             json={
@@ -54,20 +63,70 @@ async def ask_decider(state: List[Any], questions: Dict[str, Any]) -> Dict[str, 
     return resp.json()["answers"]
 
 
+async def find_nearby_place(
+    destination: str,
+    category: str,
+    anchor_lat: Optional[float],
+    anchor_lng: Optional[float],
+) -> Optional[Dict[str, Any]]:
+    """Uses OpenStreetMap Nominatim (free, no key) to find a real place."""
+    keyword = CATEGORY_QUERY.get(category, "attraction")
+    query = f"{keyword} in {destination}"
+    params: Dict[str, Any] = {
+        "q": query,
+        "format": "json",
+        "limit": 5,
+    }
+    if anchor_lat is not None and anchor_lng is not None:
+        # Small bounding bias (~10 km) around the anchor stop
+        delta = 0.09
+        params["viewbox"] = (
+            f"{anchor_lng - delta},{anchor_lat + delta},{anchor_lng + delta},{anchor_lat - delta}"
+        )
+
+    async with httpx.AsyncClient(timeout=15.0) as client:
+        resp = await client.get(
+            "https://nominatim.openstreetmap.org/search",
+            params=params,
+            headers={"User-Agent": "WanderItineraryPlanner/1.0"},
+        )
+    if resp.status_code != 200:
+        return None
+    results = resp.json()
+    if not results:
+        return None
+    top = results[0]
+    name = top.get("display_name", "").split(",")[0].strip() or f"New {category}"
+    return {
+        "id": str(uuid.uuid4())[:8],
+        "name": name,
+        "category": category,
+        "lat": float(top["lat"]),
+        "lng": float(top["lon"]),
+        "startTime": "14:00",
+        "durationMins": 60,
+        "estimatedCost": 300 if category == "food" else 0,
+        "notes": f"Added nearby in {destination}.",
+    }
+
+
+@app.get("/health")
+async def health() -> Dict[str, str]:
+    return {"status": "ok"}
+
+
 @app.post("/api/modify-trip")
 async def modify_trip(payload: ModifyTripRequest) -> Dict[str, Any]:
     if not OPENROUTER_API_KEY:
         raise HTTPException(status_code=500, detail="OPENROUTER_API_KEY is not configured.")
 
-    trip = payload.currentTrip
+    trip = copy.deepcopy(payload.currentTrip)
     days = trip.get("days", [])
     day_obj = next((d for d in days if d.get("day") == payload.activeDay), None)
     if not day_obj:
         raise HTTPException(status_code=400, detail=f"Day {payload.activeDay} not found.")
 
     stops = day_obj.get("stops", [])
-
-    # Build a dynamic choice map of existing stops for this day
     stop_criteria = {
         s["id"]: f"{s['name']} ({s.get('category', 'sight')})"
         for s in stops
@@ -75,9 +134,9 @@ async def modify_trip(payload: ModifyTripRequest) -> Dict[str, Any]:
     }
     stop_criteria["none"] = "None of the existing stops match"
 
-    # Step 1: Let pplx-decider classify the edit intent and target
     answers = await ask_decider(
         state=[
+            f"Destination: {trip.get('destination', '')}",
             f"Active day: Day {payload.activeDay}",
             f"Current stops: {[s['name'] for s in stops]}",
             f"User edit request: {payload.instruction}",
@@ -120,31 +179,42 @@ async def modify_trip(payload: ModifyTripRequest) -> Dict[str, Any]:
         },
     )
 
-    # Step 2: Deterministic trip mutation based on probabilities
     if answers["is_valid_edit"]["noul"] < 0.5 or answers["action"]["choice"] == "unclear":
         return {
-            "assistantNote": "I couldn't tell which change to make. Try 'remove Victoria Memorial' or 'move Prinsep Ghat earlier'.",
+            "assistantNote": "Couldn't map that edit. Try 'move Prinsep Ghat earlier', 'remove Victoria Memorial', or 'add a cafe'.",
             "trip": trip,
         }
 
     action = answers["action"]["choice"]
     target_id = answers["target_stop"]["choice"]
-    note = "Updated itinerary."
+    note = "Itinerary updated."
 
     if action == "remove_stop" and target_id != "none":
         day_obj["stops"] = [s for s in stops if s["id"] != target_id]
-        note = "Removed the selected stop from your day."
+        note = "Removed the selected stop."
 
     elif action in ("move_earlier", "move_later") and target_id != "none":
         idx = next((i for i, s in enumerate(stops) if s["id"] == target_id), None)
         if idx is not None:
             new_idx = max(0, idx - 1) if action == "move_earlier" else min(len(stops) - 1, idx + 1)
-            stops.insert(new_idx, stops.pop(idx))
+            moved = stops.pop(idx)
+            stops.insert(new_idx, moved)
             day_obj["stops"] = stops
-            note = f"Moved {stops[new_idx]['name']} {'earlier' if action == 'move_earlier' else 'later'}."
+            note = f"Moved {moved['name']} {'earlier' if action == 'move_earlier' else 'later'}."
 
     elif action == "add_category":
         cat = answers["new_category"]["choice"]
-        note = f"Detected request to add a '{cat}' stop. Hook a geocoder (like Geoapify/Nominatim) to fetch a real place nearby."
+        anchor = stops[-1] if stops else None
+        place = await find_nearby_place(
+            destination=trip.get("destination", "Kolkata"),
+            category=cat,
+            anchor_lat=float(anchor["lat"]) if anchor and "lat" in anchor else None,
+            anchor_lng=float(anchor["lng"]) if anchor and "lng" in anchor else None,
+        )
+        if place:
+            day_obj.setdefault("stops", []).append(place)
+            note = f"Added {place['name']} ({cat}) to Day {payload.activeDay}."
+        else:
+            note = f"No nearby '{cat}' place found. Try adding it manually."
 
     return {"assistantNote": note, "trip": trip}
