@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wander Itinerary Planner</title>
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    crossorigin=""
+  />
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --danger: #dc2626;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
+    }
+    .container { max-width: 1280px; margin: 0 auto; }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    header h1 { margin: 0; font-size: 1.5rem; }
+    header p { margin: 4px 0 0; color: var(--muted); font-size: 0.9rem; }
+    .budget-pill {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+    .edit-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+      margin-bottom: 16px;
+    }
+    .edit-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    .edit-row input {
+      flex: 1;
+      min-width: 220px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.9rem;
+    }
+    button {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 0.88rem;
+      font-weight: 500;
+    }
+    button.primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    button.primary:hover { background: var(--primary-hover); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .status {
+      margin: 8px 0 0;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+    .tabs {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      margin-bottom: 14px;
+    }
+    .tabs button.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    .layout {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+    @media (min-width: 900px) {
+      .layout { grid-template-columns: 5fr 7fr; }
+    }
+    .stops { display: flex; flex-direction: column; gap: 10px; }
+    .stop-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    .stop-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+    .badge {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #fff;
+      font-size: 0.75rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .meta {
+      margin: 4px 0 0;
+      font-size: 0.8rem;
+      color: var(--muted);
+      text-transform: capitalize;
+    }
+    .notes { margin: 6px 0 0; font-size: 0.82rem; color: #334155; }
+    .actions { display: flex; flex-direction: column; gap: 4px; }
+    .actions button { padding: 3px 8px; font-size: 0.78rem; }
+    .actions button.del { color: var(--danger); }
+    .empty {
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+    .map-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 8px;
+      min-height: 440px;
+    }
+    #map { width: 100%; height: 100%; min-height: 424px; border-radius: 8px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1 id="trip-title">Weekend in Kolkata</h1>
+        <p id="trip-route">Bolpur → Kolkata</p>
+      </div>
+      <div class="budget-pill" id="budget-pill">Est. Budget: INR 0</div>
+    </header>
+
+    <form class="edit-bar" id="ai-form">
+      <div class="edit-row">
+        <input
+          id="instruction-input"
+          type="text"
+          placeholder='Edit active day (e.g., "Move Prinsep Ghat earlier" or "Remove Victoria Memorial")'
+          autocomplete="off"
+        />
+        <button type="submit" class="primary" id="apply-btn">Apply Edit</button>
+        <button type="button" id="undo-btn" style="display:none;">Undo</button>
+        <button type="button" id="reset-btn">Reset Demo</button>
+      </div>
+      <p class="status" id="status-text">Powered by your Render backend (pplx-decider).</p>
+    </form>
+
+    <div class="tabs" id="day-tabs"></div>
+
+    <div class="layout">
+      <section class="stops" id="stops-list"></section>
+      <section class="map-card">
+        <div id="map"></div>
+      </section>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script>
+    // Change this to your live Render backend URL (no trailing slash)
+    const API_BASE_URL = "http://localhost:8000";
+    const STORAGE_KEY = "wander_itinerary_trip_v1";
+
+    const DEFAULT_TRIP = {
+      id: "demo-kolkata-weekend",
+      title: "Weekend in Kolkata",
+      origin: "Bolpur",
+      destination: "Kolkata",
+      currency: "INR",
+      days: [
+        {
+          day: 1,
+          title: "Heritage & Riverfront",
+          stops: [
+            {
+              id: "s1",
+              name: "Victoria Memorial",
+              category: "sight",
+              lat: 22.5448,
+              lng: 88.3426,
+              startTime: "09:30",
+              durationMins: 120,
+              estimatedCost: 50,
+              notes: "Go early to beat the afternoon heat."
+            },
+            {
+              id: "s2",
+              name: "Park Street Lunch",
+              category: "food",
+              lat: 22.5519,
+              lng: 88.3523,
+              startTime: "13:00",
+              durationMins: 60,
+              estimatedCost: 600,
+              notes: "Grab a quick meal around Park Street."
+            },
+            {
+              id: "s3",
+              name: "Prinsep Ghat",
+              category: "sight",
+              lat: 22.5567,
+              lng: 88.3324,
+              startTime: "16:30",
+              durationMins: 90,
+              estimatedCost: 0,
+              notes: "Sunset walk along the Hooghly River."
+            }
+          ]
+        },
+        {
+          day: 2,
+          title: "Culture & Science",
+          stops: [
+            {
+              id: "s4",
+              name: "Indian Museum",
+              category: "sight",
+              lat: 22.5579,
+              lng: 88.3511,
+              startTime: "10:30",
+              durationMins: 120,
+              estimatedCost: 75,
+              notes: "Check out the fossils and Egyptian gallery."
+            },
+            {
+              id: "s5",
+              name: "Howrah Bridge Viewpoint",
+              category: "sight",
+              lat: 22.5851,
+              lng: 88.3468,
+              startTime: "16:00",
+              durationMins: 60,
+              estimatedCost: 0,
+              notes: "Evening breeze by the ghat."
+            }
+          ]
+        }
+      ]
+    };
+
+    function loadTrip() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : structuredClone(DEFAULT_TRIP);
+      } catch {
+        return structuredClone(DEFAULT_TRIP);
+      }
+    }
+
+    let trip = loadTrip();
+    let activeDay = trip.days[0]?.day || 1;
+    let previousTrip = null;
+
+    // Leaflet setup
+    const map = L.map("map").setView([22.5726, 88.3639], 12);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: "&copy; OpenStreetMap contributors",
+      maxZoom: 19
+    }).addTo(map);
+    const layerGroup = L.layerGroup().addTo(map);
+
+    function saveTrip() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(trip));
+      } catch {}
+    }
+
+    function getCurrentDay() {
+      return trip.days.find((d) => d.day === activeDay) || trip.days[0];
+    }
+
+    function computeTotalCost() {
+      return trip.days.reduce(
+        (sum, d) =>
+          sum + d.stops.reduce((ds, s) => ds + (Number(s.estimatedCost) || 0), 0),
+        0
+      );
+    }
+
+    function renderMap(stops) {
+      layerGroup.clearLayers();
+      const valid = stops.filter(
+        (s) => Number.isFinite(Number(s.lat)) && Number.isFinite(Number(s.lng))
+      );
+      if (!valid.length) return;
+
+      const latLngs = valid.map((s) => [Number(s.lat), Number(s.lng)]);
+      if (latLngs.length > 1) {
+        L.polyline(latLngs, {
+          color: "#2563eb",
+          weight: 4,
+          opacity: 0.8,
+          dashArray: "6 6"
+        }).addTo(layerGroup);
+      }
+
+      valid.forEach((s, i) => {
+        const icon = L.divIcon({
+          className: "",
+          html: `<div style="width:26px;height:26px;border-radius:50%;background:#2563eb;color:#fff;font-weight:700;font-size:12px;display:flex;align-items:center;justify-content:center;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.3);">${i + 1}</div>`,
+          iconSize: [26, 26],
+          iconAnchor: [13, 13]
+        });
+        L.marker([s.lat, s.lng], { icon })
+          .bindPopup(`<strong>${i + 1}. ${s.name}</strong><br>${s.category}${s.startTime ? " • " + s.startTime : ""}`)
+          .addTo(layerGroup);
+      });
+
+      map.fitBounds(L.latLngBounds(latLngs), { padding: [40, 40], maxZoom: 15 });
+    }
+
+    function render() {
+      document.getElementById("trip-title").textContent = trip.title;
+      document.getElementById("trip-route").textContent = `${trip.origin} → ${trip.destination}`;
+      document.getElementById("budget-pill").textContent =
+        `Est. Budget: ${trip.currency} ${computeTotalCost().toLocaleString()}`;
+
+      // Tabs
+      const tabsEl = document.getElementById("day-tabs");
+      tabsEl.innerHTML = "";
+      trip.days.forEach((d) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = `Day ${d.day}: ${d.title}`;
+        if (d.day === activeDay) btn.className = "active";
+        btn.onclick = () => {
+          activeDay = d.day;
+          render();
+        };
+        tabsEl.appendChild(btn);
+      });
+
+      // Stops
+      const dayPlan = getCurrentDay();
+      const listEl = document.getElementById("stops-list");
+      listEl.innerHTML = "";
+
+      if (!dayPlan || dayPlan.stops.length === 0) {
+        listEl.innerHTML = `<div class="empty">No stops left on Day ${activeDay}.</div>`;
+      } else {
+        dayPlan.stops.forEach((s, idx) => {
+          const card = document.createElement("div");
+          card.className = "stop-card";
+
+          const metaParts = [s.category];
+          if (s.startTime) metaParts.push(s.startTime);
+          if (s.durationMins) metaParts.push(`${s.durationMins} min`);
+          if (typeof s.estimatedCost === "number") metaParts.push(`${trip.currency} ${s.estimatedCost}`);
+
+          card.innerHTML = `
+            <div>
+              <div class="stop-title"><span class="badge">${idx + 1}</span>${s.name}</div>
+              <p class="meta">${metaParts.join(" • ")}</p>
+              ${s.notes ? `<p class="notes">${s.notes}</p>` : ""}
+            </div>
+            <div class="actions">
+              <button type="button" data-op="up" ${idx === 0 ? "disabled" : ""}>↑</button>
+              <button type="button" data-op="down" ${idx === dayPlan.stops.length - 1 ? "disabled" : ""}>↓</button>
+              <button type="button" class="del" data-op="del">✕</button>
+            </div>
+          `;
+
+          card.querySelector('[data-op="up"]').onclick = () => {
+            if (idx === 0) return;
+            const [item] = dayPlan.stops.splice(idx, 1);
+            dayPlan.stops.splice(idx - 1, 0, item);
+            saveTrip();
+            render();
+          };
+          card.querySelector('[data-op="down"]').onclick = () => {
+            if (idx === dayPlan.stops.length - 1) return;
+            const [item] = dayPlan.stops.splice(idx, 1);
+            dayPlan.stops.splice(idx + 1, 0, item);
+            saveTrip();
+            render();
+          };
+          card.querySelector('[data-op="del"]').onclick = () => {
+            dayPlan.stops.splice(idx, 1);
+            saveTrip();
+            render();
+          };
+
+          listEl.appendChild(card);
+        });
+      }
+
+      document.getElementById("undo-btn").style.display = previousTrip ? "inline-block" : "none";
+      renderMap(dayPlan ? dayPlan.stops : []);
+    }
+
+    // AI Edit Form -> Render /api/modify-trip
+    document.getElementById("ai-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const input = document.getElementById("instruction-input");
+      const statusEl = document.getElementById("status-text");
+      const applyBtn = document.getElementById("apply-btn");
+      const instruction = input.value.trim();
+      if (!instruction) return;
+
+      applyBtn.disabled = true;
+      applyBtn.textContent = "Deciding...";
+      statusEl.textContent = "Sending request to pplx-decider...";
+
+      try {
+        const snapshot = structuredClone(trip);
+        const res = await fetch(`${API_BASE_URL}/api/modify-trip`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            instruction,
+            currentTrip: trip,
+            activeDay
+          })
+        });
+
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.detail || `Server error (${res.status})`);
+        }
+
+        const data = await res.json();
+        previousTrip = snapshot;
+        trip = data.trip;
+        saveTrip();
+        input.value = "";
+        statusEl.textContent = data.assistantNote || "Itinerary updated.";
+        render();
+      } catch (err) {
+        statusEl.textContent = err.message || "Request failed. Check API_BASE_URL and CORS.";
+      } finally {
+        applyBtn.disabled = false;
+        applyBtn.textContent = "Apply Edit";
+      }
+    });
+
+    document.getElementById("undo-btn").onclick = () => {
+      if (!previousTrip) return;
+      trip = previousTrip;
+      previousTrip = null;
+      saveTrip();
+      document.getElementById("status-text").textContent = "Reverted last edit.";
+      render();
+    };
+
+    document.getElementById("reset-btn").onclick = () => {
+      previousTrip = structuredClone(trip);
+      trip = structuredClone(DEFAULT_TRIP);
+      activeDay = 1;
+      saveTrip();
+      document.getElementById("status-text").textContent = "Demo trip restored.";
+      render();
+    };
+
+    render();
+  </script>
+</body>
+</html>
