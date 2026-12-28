@@ -4,10 +4,11 @@ import { modifyTrip } from "../services/modifyTrip";
 
 interface AiEditBarProps {
   trip: Trip;
+  activeDay: number;
   onApplyTrip: (next: Trip, note?: string) => void;
 }
 
-export function AiEditBar({ trip, onApplyTrip }: AiEditBarProps) {
+export function AiEditBar({ trip, activeDay, onApplyTrip }: AiEditBarProps) {
   const [instruction, setInstruction] = useState("");
   const [previousTrip, setPreviousTrip] = useState<Trip | null>(null);
   const [status, setStatus] = useState<string | null>(null);
@@ -23,6 +24,7 @@ export function AiEditBar({ trip, onApplyTrip }: AiEditBarProps) {
       const snapshot = structuredClone(trip);
       const { trip: updated, assistantNote } = await modifyTrip(
         trip,
+        activeDay,
         instruction.trim()
       );
       setPreviousTrip(snapshot);
@@ -44,26 +46,34 @@ export function AiEditBar({ trip, onApplyTrip }: AiEditBarProps) {
   }
 
   return (
-    <form onSubmit={handleModify} className="space-y-2 rounded-xl border p-3">
+    <form onSubmit={handleModify} className="space-y-2 rounded-xl border p-3 bg-white">
       <div className="flex gap-2">
         <input
           type="text"
           value={instruction}
           onChange={(e) => setInstruction(e.target.value)}
-          placeholder="Ask AI to edit (e.g., 'Add a ₹300 lunch stop on Day 1 and swap order')"
+          placeholder={`Edit Day ${activeDay} (e.g., "Move Prinsep Ghat earlier" or "Remove Victoria Memorial")`}
           disabled={loading}
           className="flex-1 rounded border px-3 py-2 text-sm"
         />
-        <button type="submit" disabled={loading} className="rounded px-4 py-2 text-sm font-medium border">
-          {loading ? "Updating..." : "Apply Edit"}
+        <button
+          type="submit"
+          disabled={loading}
+          className="rounded border px-4 py-2 text-sm font-medium bg-blue-600 text-white disabled:opacity-50"
+        >
+          {loading ? "Deciding..." : "Apply Edit"}
         </button>
         {previousTrip && (
-          <button type="button" onClick={handleUndo} className="rounded px-3 py-2 text-sm border">
+          <button
+            type="button"
+            onClick={handleUndo}
+            className="rounded border px-3 py-2 text-sm"
+          >
             Undo
           </button>
         )}
       </div>
-      {status && <p className="text-xs opacity-80">{status}</p>}
+      {status && <p className="text-xs text-slate-600">{status}</p>}
     </form>
   );
 }
