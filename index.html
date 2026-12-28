@@ -135,40 +135,113 @@
       box-shadow: var(--shadow-sm);
     }
 
-    .planner-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
-      gap: 10px;
-      margin-bottom: 10px;
-    }
-
-    .field { display: flex; flex-direction: column; gap: 5px; }
-    .field label {
-      font-size: 0.75rem;
-      font-weight: 600;
-      color: var(--muted);
-      letter-spacing: 0.02em;
-    }
-
     .ai-card {
       background: linear-gradient(180deg, var(--surface), color-mix(in srgb, var(--primary-soft) 35%, var(--surface)));
       border-color: color-mix(in srgb, var(--primary) 24%, var(--border));
     }
 
+    .bento-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+    }
+
+    .tile {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .tile-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+
+    .route-pair {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 6px;
+      align-items: center;
+    }
+    .route-arrow { color: var(--muted); font-weight: 700; font-size: 0.9rem; }
+
+    .stepper {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .stepper-val {
+      font-weight: 700;
+      font-size: 0.95rem;
+      min-width: 68px;
+      text-align: center;
+    }
+
+    .segmented {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      background: var(--surface);
+      padding: 3px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+    }
+    .segmented button {
+      border: none;
+      background: transparent;
+      padding: 6px 8px;
+      border-radius: 7px;
+      font-size: 0.8rem;
+    }
+    .segmented button.active {
+      background: var(--primary);
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    .chip {
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 0.78rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .chip.active, .chip[aria-pressed="true"] {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+      color: var(--primary);
+      font-weight: 600;
+    }
+
     .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 
     input, select, textarea {
-      padding: 9px 12px;
+      padding: 8px 11px;
       border: 1px solid var(--border);
       border-radius: var(--radius-sm);
-      font-size: 0.88rem;
+      font-size: 0.86rem;
       font-family: inherit;
       background: var(--surface);
       color: var(--text);
       outline: none;
       transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
-    textarea { resize: vertical; min-height: 68px; width: 100%; }
+    textarea { resize: vertical; min-height: 52px; width: 100%; }
     input:focus, select:focus, textarea:focus {
       border-color: var(--primary);
       box-shadow: 0 0 0 3px var(--primary-soft);
@@ -192,7 +265,7 @@
       background: var(--surface-subtle);
       border-color: color-mix(in srgb, var(--text) 18%, var(--border));
     }
-    button:active:not(:disabled) { transform: scale(0.98); }
+    button:active:not(:disabled) { transform: scale(0.97); }
     button.primary {
       background: var(--primary);
       border-color: var(--primary);
@@ -359,31 +432,12 @@
       font-size: 0.9rem;
     }
 
-    .schedule-sheet {
-      margin-top: 22px;
-    }
-    .schedule-sheet h2 {
-      margin: 0 0 10px;
-      font-size: 1.05rem;
-      font-weight: 700;
-    }
-    .schedule-day {
-      border-top: 1px solid var(--border);
-      padding: 12px 0;
-    }
+    .schedule-sheet { margin-top: 22px; }
+    .schedule-sheet h2 { margin: 0 0 10px; font-size: 1.05rem; font-weight: 700; }
+    .schedule-day { border-top: 1px solid var(--border); padding: 12px 0; }
     .schedule-day:first-of-type { border-top: none; padding-top: 4px; }
-    .schedule-day-title {
-      font-weight: 700;
-      font-size: 0.92rem;
-      margin-bottom: 6px;
-    }
-    .schedule-list {
-      margin: 0;
-      padding-left: 18px;
-      font-size: 0.86rem;
-      line-height: 1.65;
-      color: var(--text);
-    }
+    .schedule-day-title { font-weight: 700; font-size: 0.92rem; margin-bottom: 6px; }
+    .schedule-list { margin: 0; padding-left: 18px; font-size: 0.86rem; line-height: 1.65; }
 
     .map-card {
       background: var(--surface);
@@ -416,11 +470,11 @@
         <div class="brand-icon">W</div>
         <div>
           <h1>WANDER AI</h1>
-          <p id="trip-summary-sub">Bolpur → Kolkata • 2 travellers • INR 1,325 est.</p>
+          <p id="trip-summary-sub">Bolpur → Kolkata • 2 people • balanced pace</p>
         </div>
       </div>
       <div class="header-actions">
-        <div class="pill" id="budget-pill">Total: INR 0</div>
+        <div class="pill" id="budget-pill">Est: INR 0</div>
         <button type="button" id="theme-btn" title="Toggle theme">Theme</button>
         <button type="button" id="export-btn">Export JSON</button>
         <button type="button" id="import-btn">Import</button>
@@ -431,63 +485,99 @@
   </header>
 
   <main class="container">
-    <!-- Separate Trip Inputs + Comments / Instructions -->
+    <!-- Clicky Bento Trip Setup -->
     <form class="card planner-card" id="trip-setup-form">
-      <div class="planner-grid">
-        <div class="field">
-          <label for="inp-origin">Origin Point</label>
-          <input id="inp-origin" type="text" placeholder="e.g., Bolpur" required />
+      <div class="bento-grid">
+        <div class="tile">
+          <span class="tile-label">Route</span>
+          <div class="route-pair">
+            <input id="inp-origin" type="text" placeholder="Origin" required />
+            <span class="route-arrow">→</span>
+            <input id="inp-destination" type="text" placeholder="Destination" required />
+          </div>
+          <div class="chip-row">
+            <button type="button" class="chip" data-route="Bolpur|Kolkata">Bolpur → Kolkata</button>
+            <button type="button" class="chip" data-route="Kolkata|Digha">Kolkata → Digha</button>
+          </div>
         </div>
-        <div class="field">
-          <label for="inp-destination">Destination Point</label>
-          <input id="inp-destination" type="text" placeholder="e.g., Kolkata" required />
+
+        <div class="tile">
+          <span class="tile-label">Travellers</span>
+          <div class="stepper">
+            <button type="button" id="trav-dec">−</button>
+            <span class="stepper-val" id="trav-label">2 people</span>
+            <button type="button" id="trav-inc">+</button>
+          </div>
+          <input id="inp-travellers" type="hidden" value="2" />
         </div>
-        <div class="field">
-          <label for="inp-travellers">Number of Travellers</label>
-          <input id="inp-travellers" type="number" min="1" max="50" value="2" required />
+
+        <div class="tile">
+          <span class="tile-label">Duration</span>
+          <div class="stepper">
+            <button type="button" id="days-dec">−</button>
+            <span class="stepper-val" id="days-label">2 days</span>
+            <button type="button" id="days-inc">+</button>
+          </div>
+          <input id="inp-days" type="hidden" value="2" />
         </div>
-        <div class="field">
-          <label for="inp-budget">Total Budget (INR)</label>
-          <input id="inp-budget" type="number" min="0" step="50" placeholder="e.g., 10000" required />
+
+        <div class="tile">
+          <span class="tile-label">Total Budget (INR)</span>
+          <div class="chip-row">
+            <button type="button" class="chip" data-budget="2000">₹2k</button>
+            <button type="button" class="chip" data-budget="5000">₹5k</button>
+            <button type="button" class="chip" data-budget="10000">₹10k</button>
+            <button type="button" class="chip" data-budget="25000">₹25k</button>
+          </div>
+          <input id="inp-budget" type="number" min="0" step="50" placeholder="Custom INR" />
         </div>
-        <div class="field">
-          <label for="inp-pace">Pace Type</label>
-          <select id="inp-pace">
-            <option value="relaxed">Relaxed</option>
-            <option value="balanced" selected>Balanced</option>
-            <option value="packed">Packed</option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="inp-days">Duration (Days)</label>
-          <input id="inp-days" type="number" min="1" max="14" value="2" required />
+
+        <div class="tile">
+          <span class="tile-label">Pace</span>
+          <div class="segmented" id="pace-group">
+            <button type="button" data-pace="relaxed">Relaxed</button>
+            <button type="button" data-pace="balanced" class="active">Balanced</button>
+            <button type="button" data-pace="packed">Packed</button>
+          </div>
+          <input id="inp-pace" type="hidden" value="balanced" />
         </div>
       </div>
 
-      <div class="field">
-        <label for="inp-comments">Comments &amp; Instructions to Keep in Mind Before Planning</label>
+      <!-- Clicky Comments / Instructions -->
+      <div class="tile" style="margin-top:10px;">
+        <div class="row" style="justify-content:space-between;">
+          <span class="tile-label">Comments &amp; Instructions (Tap to toggle)</span>
+          <button type="submit" class="primary" style="padding:6px 14px;">Save Setup</button>
+        </div>
+        <div class="chip-row" id="note-chips">
+          <button type="button" class="chip" data-note="Vegetarian food only">Veg only</button>
+          <button type="button" class="chip" data-note="Avoid long walks in afternoon heat">No afternoon heat</button>
+          <button type="button" class="chip" data-note="Senior citizen friendly">Senior-friendly</button>
+          <button type="button" class="chip" data-note="Prefer metro and public transit">Metro / Transit</button>
+          <button type="button" class="chip" data-note="Budget street food & cafes">Budget eats</button>
+        </div>
         <textarea
           id="inp-comments"
-          placeholder="e.g., Vegetarian food only, avoid long walks in afternoon heat, senior citizen friendly, prefer metro/transit..."
+          placeholder="Optional extra instructions before planning..."
         ></textarea>
       </div>
-
-      <div class="row" style="margin-top:10px; justify-content:space-between;">
-        <span class="status" id="setup-status" style="margin:0;">
-          Saved locally with your trip preferences and planning notes.
-        </span>
-        <button type="submit" class="primary">Save Trip Preferences</button>
-      </div>
+      <p class="status" id="setup-status">Tap pills or steppers, then hit Save Setup.</p>
     </form>
 
-    <!-- AI Edit Bar (Render pplx-decider) -->
+    <!-- AI Edit Bar + Quick Action Chips -->
     <form class="card ai-card edit-bar" id="ai-form">
+      <div class="chip-row" style="margin-bottom:8px;">
+        <button type="button" class="chip" data-prompt="Move the last stop earlier">Move last earlier</button>
+        <button type="button" class="chip" data-prompt="Remove the last stop">Remove last stop</button>
+        <button type="button" class="chip" data-prompt="Add a food stop nearby">Add food stop</button>
+        <button type="button" class="chip" data-prompt="Add a sightseeing stop nearby">Add sight</button>
+      </div>
       <div class="row">
         <input
           id="instruction-input"
           class="grow"
           type="text"
-          placeholder='Ask AI to edit active day (e.g., "Move Prinsep Ghat earlier", "Remove Victoria Memorial", "Add a restaurant")'
+          placeholder='Or type an edit for active day (e.g., "Remove Victoria Memorial")'
           autocomplete="off"
         />
         <button type="submit" class="primary" id="apply-btn">Apply AI Edit</button>
@@ -497,10 +587,10 @@
       <p class="status" id="status-text">Powered by Render backend (perplexity/pplx-decider-v1.3:free).</p>
     </form>
 
-    <!-- Manual Add Stop -->
+    <!-- Compact Manual Add -->
     <form class="card add-stop-bar" id="manual-form">
       <div class="row">
-        <input id="m-name" class="grow" type="text" placeholder="Add stop manually (e.g., Coffee House)" required />
+        <input id="m-name" class="grow" type="text" placeholder="Quick manual stop name..." required />
         <select id="m-cat">
           <option value="sight">Sight</option>
           <option value="food">Food</option>
@@ -509,17 +599,13 @@
         </select>
         <input id="m-start" type="time" value="12:00" title="Start time" />
         <input id="m-end" type="time" value="13:30" title="End time" />
-        <input id="m-cost" type="number" min="0" placeholder="Cost" style="width:90px;" />
-        <input id="m-lat" type="number" step="any" placeholder="Lat" style="width:100px;" />
-        <input id="m-lng" type="number" step="any" placeholder="Lng" style="width:100px;" />
-        <button type="submit">+ Add Stop</button>
+        <input id="m-cost" type="number" min="0" placeholder="₹" style="width:76px;" />
+        <button type="submit">+ Stop</button>
       </div>
     </form>
 
-    <!-- Day Tabs -->
     <div class="tabs" id="day-tabs"></div>
 
-    <!-- Split Layout (Unchanged Map Architecture) -->
     <div class="layout">
       <section>
         <div class="day-stats" id="day-stats"></div>
@@ -530,7 +616,6 @@
       </section>
     </div>
 
-    <!-- Full Day-by-Day Output Sheet -->
     <section class="card schedule-sheet" id="schedule-sheet">
       <h2>Day-by-Day Itinerary Output</h2>
       <div id="schedule-days"></div>
@@ -540,7 +625,7 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <script>
     const API_BASE_URL = "https://your-wander-backend.onrender.com";
-    const STORAGE_KEY = "wander_ai_trip_v3";
+    const STORAGE_KEY = "wander_ai_trip_v4";
     const THEME_KEY = "wander_ai_theme";
 
     const savedTheme = localStorage.getItem(THEME_KEY) || "light";
@@ -702,20 +787,92 @@
     const layerGroup = L.layerGroup().addTo(map);
 
     function saveTrip() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(trip));
-      } catch {}
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(trip)); } catch {}
+    }
+
+    function setTravellers(n) {
+      const val = Math.max(1, Math.min(20, n));
+      document.getElementById("inp-travellers").value = val;
+      document.getElementById("trav-label").textContent = `${val} ${val === 1 ? "person" : "people"}`;
+    }
+
+    function setDays(n) {
+      const val = Math.max(1, Math.min(14, n));
+      document.getElementById("inp-days").value = val;
+      document.getElementById("days-label").textContent = `${val} ${val === 1 ? "day" : "days"}`;
+    }
+
+    function setPace(pace) {
+      document.getElementById("inp-pace").value = pace;
+      document.querySelectorAll("#pace-group button").forEach((b) => {
+        b.classList.toggle("active", b.dataset.pace === pace);
+      });
+    }
+
+    function highlightBudgetChips(amount) {
+      document.querySelectorAll("[data-budget]").forEach((b) => {
+        b.classList.toggle("active", Number(b.dataset.budget) === Number(amount));
+      });
     }
 
     function syncSetupInputs() {
       document.getElementById("inp-origin").value = trip.origin || "";
       document.getElementById("inp-destination").value = trip.destination || "";
-      document.getElementById("inp-travellers").value = trip.travellers || 1;
+      setTravellers(trip.travellers || 2);
+      setDays(trip.days.length || 2);
       document.getElementById("inp-budget").value = trip.totalBudget ?? "";
-      document.getElementById("inp-pace").value = trip.pace || "balanced";
-      document.getElementById("inp-days").value = trip.days.length || 1;
+      highlightBudgetChips(trip.totalBudget);
+      setPace(trip.pace || "balanced");
       document.getElementById("inp-comments").value = trip.comments || "";
     }
+
+    document.getElementById("trav-dec").onclick = () => setTravellers(Number(document.getElementById("inp-travellers").value) - 1);
+    document.getElementById("trav-inc").onclick = () => setTravellers(Number(document.getElementById("inp-travellers").value) + 1);
+    document.getElementById("days-dec").onclick = () => setDays(Number(document.getElementById("inp-days").value) - 1);
+    document.getElementById("days-inc").onclick = () => setDays(Number(document.getElementById("inp-days").value) + 1);
+
+    document.querySelectorAll("[data-route]").forEach((btn) => {
+      btn.onclick = () => {
+        const [o, d] = btn.dataset.route.split("|");
+        document.getElementById("inp-origin").value = o;
+        document.getElementById("inp-destination").value = d;
+      };
+    });
+
+    document.querySelectorAll("[data-budget]").forEach((btn) => {
+      btn.onclick = () => {
+        const val = Number(btn.dataset.budget);
+        document.getElementById("inp-budget").value = val;
+        highlightBudgetChips(val);
+      };
+    });
+
+    document.querySelectorAll("#pace-group button").forEach((btn) => {
+      btn.onclick = () => setPace(btn.dataset.pace);
+    });
+
+    document.querySelectorAll("#note-chips .chip").forEach((btn) => {
+      btn.onclick = () => {
+        const note = btn.dataset.note;
+        const box = document.getElementById("inp-comments");
+        const active = btn.classList.toggle("active");
+        const parts = box.value.split(" • ").map((s) => s.trim()).filter(Boolean);
+        if (active && !parts.includes(note)) parts.push(note);
+        if (!active) {
+          const idx = parts.indexOf(note);
+          if (idx !== -1) parts.splice(idx, 1);
+        }
+        box.value = parts.join(" • ");
+      };
+    });
+
+    document.querySelectorAll("[data-prompt]").forEach((btn) => {
+      btn.onclick = () => {
+        const input = document.getElementById("instruction-input");
+        input.value = btn.dataset.prompt;
+        document.getElementById("ai-form").requestSubmit();
+      };
+    });
 
     function getCurrentDay() {
       return trip.days.find((d) => d.day === activeDay) || trip.days[0];
@@ -788,7 +945,7 @@
       const est = computeEstimatedCost();
       const budgetCap = Number(trip.totalBudget) || 0;
       document.getElementById("trip-summary-sub").textContent =
-        `${trip.origin} → ${trip.destination} • ${trip.travellers || 1} travellers • ${trip.pace || "balanced"} pace`;
+        `${trip.origin} → ${trip.destination} • ${trip.travellers || 1} people • ${trip.pace || "balanced"} pace`;
       document.getElementById("budget-pill").textContent =
         budgetCap > 0
           ? `Est: ${trip.currency} ${est.toLocaleString()} / ${budgetCap.toLocaleString()}`
@@ -801,10 +958,7 @@
         btn.type = "button";
         btn.textContent = `Day ${d.day}: ${d.title}`;
         if (d.day === activeDay) btn.className = "active";
-        btn.onclick = () => {
-          activeDay = d.day;
-          render();
-        };
+        btn.onclick = () => { activeDay = d.day; render(); };
         tabsEl.appendChild(btn);
       });
 
@@ -839,20 +993,18 @@
       listEl.innerHTML = "";
 
       if (!dayPlan || dayPlan.stops.length === 0) {
-        listEl.innerHTML = `<div class="empty">No stops on Day ${activeDay}. Add one above or ask AI.</div>`;
+        listEl.innerHTML = `<div class="empty">No stops on Day ${activeDay}. Tap a quick chip or add one above.</div>`;
       } else {
         dayPlan.stops.forEach((s, idx) => {
           const card = document.createElement("div");
           card.className = "stop-card";
           const cat = ["food", "sight", "stay", "transit"].includes(s.category) ? s.category : "sight";
-          const timing = formatTiming(s);
-
           card.innerHTML = `
             <div>
               <div class="stop-title">
                 <span class="badge">${idx + 1}</span>
                 <span>${escapeHtml(s.name)}</span>
-                <span class="time-pill">${escapeHtml(timing)}</span>
+                <span class="time-pill">${escapeHtml(formatTiming(s))}</span>
               </div>
               <div class="meta">
                 <span class="cat-tag cat-${cat}">${escapeHtml(cat)}</span>
@@ -866,30 +1018,25 @@
               <button type="button" class="del" data-op="del" title="Remove">✕</button>
             </div>
           `;
-
           card.querySelector('[data-op="up"]').onclick = () => {
             if (idx === 0) return;
             previousTrip = structuredClone(trip);
             const [item] = dayPlan.stops.splice(idx, 1);
             dayPlan.stops.splice(idx - 1, 0, item);
-            saveTrip();
-            render();
+            saveTrip(); render();
           };
           card.querySelector('[data-op="down"]').onclick = () => {
             if (idx === dayPlan.stops.length - 1) return;
             previousTrip = structuredClone(trip);
             const [item] = dayPlan.stops.splice(idx, 1);
             dayPlan.stops.splice(idx + 1, 0, item);
-            saveTrip();
-            render();
+            saveTrip(); render();
           };
           card.querySelector('[data-op="del"]').onclick = () => {
             previousTrip = structuredClone(trip);
             dayPlan.stops.splice(idx, 1);
-            saveTrip();
-            render();
+            saveTrip(); render();
           };
-
           listEl.appendChild(card);
         });
       }
@@ -899,11 +1046,9 @@
       renderScheduleOutput();
     }
 
-    // Save Trip Preferences + Comments
     document.getElementById("trip-setup-form").addEventListener("submit", (e) => {
       e.preventDefault();
       previousTrip = structuredClone(trip);
-
       const origin = document.getElementById("inp-origin").value.trim();
       const destination = document.getElementById("inp-destination").value.trim();
       const travellers = Math.max(1, Number(document.getElementById("inp-travellers").value) || 1);
@@ -924,29 +1069,19 @@
         const nextNum = trip.days.length + 1;
         trip.days.push({ day: nextNum, title: `Day ${nextNum}`, stops: [] });
       }
-      if (trip.days.length > targetDays) {
-        trip.days = trip.days.slice(0, targetDays);
-      }
-      if (!trip.days.some((d) => d.day === activeDay)) {
-        activeDay = trip.days[0]?.day || 1;
-      }
+      if (trip.days.length > targetDays) trip.days = trip.days.slice(0, targetDays);
+      if (!trip.days.some((d) => d.day === activeDay)) activeDay = trip.days[0]?.day || 1;
 
-      saveTrip();
-      render();
-      document.getElementById("setup-status").textContent =
-        "Preferences & instructions saved. Future AI edits will include your comments.";
+      saveTrip(); render();
+      document.getElementById("setup-status").textContent = "Setup saved.";
     });
 
-    // Manual Add Stop
     document.getElementById("manual-form").addEventListener("submit", (e) => {
       e.preventDefault();
       const dayPlan = getCurrentDay();
       if (!dayPlan) return;
       const last = dayPlan.stops[dayPlan.stops.length - 1];
       const name = document.getElementById("m-name").value.trim();
-      const latVal = parseFloat(document.getElementById("m-lat").value);
-      const lngVal = parseFloat(document.getElementById("m-lng").value);
-
       previousTrip = structuredClone(trip);
       dayPlan.stops.push({
         id: crypto.randomUUID().slice(0, 8),
@@ -956,16 +1091,14 @@
         endTime: document.getElementById("m-end").value || undefined,
         durationMins: 60,
         estimatedCost: Number(document.getElementById("m-cost").value) || 0,
-        lat: Number.isFinite(latVal) ? latVal : (last ? Number(last.lat) + 0.006 : 22.5726),
-        lng: Number.isFinite(lngVal) ? lngVal : (last ? Number(last.lng) + 0.006 : 88.3639),
+        lat: last ? Number(last.lat) + 0.006 : 22.5726,
+        lng: last ? Number(last.lng) + 0.006 : 88.3639,
         notes: ""
       });
       e.target.reset();
-      saveTrip();
-      render();
+      saveTrip(); render();
     });
 
-    // AI Edit (passes comments + trip context to backend)
     document.getElementById("ai-form").addEventListener("submit", async (e) => {
       e.preventDefault();
       const input = document.getElementById("instruction-input");
@@ -974,8 +1107,8 @@
       const baseInstruction = input.value.trim();
       if (!baseInstruction) return;
 
-      const contextNotes = trip.comments
-        ? `${baseInstruction} | Constraints: ${trip.comments} (${trip.travellers} travellers, ${trip.pace} pace, budget ${trip.currency} ${trip.totalBudget})`
+      const instruction = trip.comments
+        ? `${baseInstruction} | Constraints: ${trip.comments} (${trip.travellers} people, ${trip.pace} pace, budget ${trip.currency} ${trip.totalBudget})`
         : baseInstruction;
 
       applyBtn.disabled = true;
@@ -987,11 +1120,7 @@
         const res = await fetch(`${API_BASE_URL}/api/modify-trip`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            instruction: contextNotes,
-            currentTrip: trip,
-            activeDay
-          })
+          body: JSON.stringify({ instruction, currentTrip: trip, activeDay })
         });
         if (!res.ok) {
           const err = await res.json().catch(() => ({}));
@@ -1021,9 +1150,7 @@
       a.click();
       URL.revokeObjectURL(url);
     };
-    document.getElementById("import-btn").onclick = () => {
-      document.getElementById("import-file").click();
-    };
+    document.getElementById("import-btn").onclick = () => document.getElementById("import-file").click();
     document.getElementById("import-file").onchange = (e) => {
       const file = e.target.files[0];
       if (!file) return;
@@ -1035,9 +1162,7 @@
           previousTrip = structuredClone(trip);
           trip = { ...structuredClone(DEFAULT_TRIP), ...parsed };
           activeDay = trip.days[0]?.day || 1;
-          syncSetupInputs();
-          saveTrip();
-          render();
+          syncSetupInputs(); saveTrip(); render();
         } catch {
           document.getElementById("status-text").textContent = "Could not import invalid JSON file.";
         }
@@ -1047,22 +1172,13 @@
 
     document.getElementById("undo-btn").onclick = () => {
       if (!previousTrip) return;
-      trip = previousTrip;
-      previousTrip = null;
-      syncSetupInputs();
-      saveTrip();
-      document.getElementById("status-text").textContent = "Reverted last change.";
-      render();
+      trip = previousTrip; previousTrip = null;
+      syncSetupInputs(); saveTrip(); render();
     };
-
     document.getElementById("reset-btn").onclick = () => {
       previousTrip = structuredClone(trip);
-      trip = structuredClone(DEFAULT_TRIP);
-      activeDay = 1;
-      syncSetupInputs();
-      saveTrip();
-      document.getElementById("status-text").textContent = "Demo trip restored.";
-      render();
+      trip = structuredClone(DEFAULT_TRIP); activeDay = 1;
+      syncSetupInputs(); saveTrip(); render();
     };
 
     syncSetupInputs();
