@@ -26,7 +26,7 @@ app.add_middleware(
 
 OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY", "").strip()
 DECIDER_URL = "https://openrouter.ai/api/v1/decisions"
-DECIDER_MODEL = os.getenv("OPENROUTER_MODEL", "perplexity/pplx-decider-v1.3:free")
+DECIDER_MODEL = os.getenv("OPENROUTER_MODEL", "prime-intellect/intellect-4:free")
 
 CATEGORY_QUERY = {
     "food": "restaurant",
