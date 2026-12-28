@@ -36,42 +36,43 @@
       justify-content: space-between;
       align-items: center;
       gap: 12px;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
     header h1 { margin: 0; font-size: 1.5rem; }
     header p { margin: 4px 0 0; color: var(--muted); font-size: 0.9rem; }
-    .budget-pill {
+    .header-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill {
       background: var(--surface);
       border: 1px solid var(--border);
-      padding: 8px 14px;
+      padding: 7px 12px;
       border-radius: 10px;
       font-weight: 600;
-      font-size: 0.9rem;
+      font-size: 0.85rem;
     }
-    .edit-bar {
+    .card {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
       padding: 12px;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
-    .edit-row { display: flex; flex-wrap: wrap; gap: 8px; }
-    .edit-row input {
-      flex: 1;
-      min-width: 220px;
-      padding: 10px 12px;
+    .row { display: flex; flex-wrap: wrap; gap: 8px; }
+    input, select {
+      padding: 9px 11px;
       border: 1px solid var(--border);
       border-radius: 8px;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
+      background: #fff;
     }
+    .grow { flex: 1; min-width: 200px; }
     button {
       cursor: pointer;
       border: 1px solid var(--border);
       background: var(--surface);
       color: var(--text);
       border-radius: 8px;
-      padding: 8px 14px;
-      font-size: 0.88rem;
+      padding: 8px 13px;
+      font-size: 0.86rem;
       font-weight: 500;
     }
     button.primary {
@@ -81,16 +82,13 @@
     }
     button.primary:hover { background: var(--primary-hover); }
     button:disabled { opacity: 0.45; cursor: not-allowed; }
-    .status {
-      margin: 8px 0 0;
-      font-size: 0.82rem;
-      color: var(--muted);
-    }
+    .status { margin: 8px 0 0; font-size: 0.8rem; color: var(--muted); }
     .tabs {
       display: flex;
       gap: 8px;
       overflow-x: auto;
       margin-bottom: 14px;
+      align-items: center;
     }
     .tabs button.active {
       background: var(--primary);
@@ -104,6 +102,14 @@
     }
     @media (min-width: 900px) {
       .layout { grid-template-columns: 5fr 7fr; }
+    }
+    .day-stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+      font-size: 0.82rem;
+      color: var(--muted);
     }
     .stops { display: flex; flex-direction: column; gap: 10px; }
     .stop-card {
@@ -159,9 +165,15 @@
       border: 1px solid var(--border);
       border-radius: var(--radius);
       padding: 8px;
-      min-height: 440px;
+      min-height: 460px;
     }
-    #map { width: 100%; height: 100%; min-height: 424px; border-radius: 8px; }
+    #map { width: 100%; height: 100%; min-height: 444px; border-radius: 8px; }
+    @media print {
+      .edit-bar, .add-stop-bar, .header-actions button, .actions, .tabs button.add-day-btn { display: none !important; }
+      body { background: #fff; padding: 0; }
+      .layout { grid-template-columns: 1fr; }
+      #map { height: 320px; min-height: 320px; }
+    }
   </style>
 </head>
 <body>
@@ -171,28 +183,55 @@
         <h1 id="trip-title">Weekend in Kolkata</h1>
         <p id="trip-route">Bolpur → Kolkata</p>
       </div>
-      <div class="budget-pill" id="budget-pill">Est. Budget: INR 0</div>
+      <div class="header-actions">
+        <div class="pill" id="budget-pill">Total: INR 0</div>
+        <button type="button" id="export-btn">Export JSON</button>
+        <button type="button" id="import-btn">Import JSON</button>
+        <input type="file" id="import-file" accept=".json,application/json" style="display:none;" />
+        <button type="button" onclick="window.print()">Print / PDF</button>
+      </div>
     </header>
 
-    <form class="edit-bar" id="ai-form">
-      <div class="edit-row">
+    <form class="card edit-bar" id="ai-form">
+      <div class="row">
         <input
           id="instruction-input"
+          class="grow"
           type="text"
-          placeholder='Edit active day (e.g., "Move Prinsep Ghat earlier" or "Remove Victoria Memorial")'
+          placeholder='AI Edit active day (e.g., "Move Prinsep Ghat earlier", "Remove Victoria Memorial", "Add a restaurant")'
           autocomplete="off"
         />
-        <button type="submit" class="primary" id="apply-btn">Apply Edit</button>
+        <button type="submit" class="primary" id="apply-btn">Apply AI Edit</button>
         <button type="button" id="undo-btn" style="display:none;">Undo</button>
         <button type="button" id="reset-btn">Reset Demo</button>
       </div>
-      <p class="status" id="status-text">Powered by your Render backend (pplx-decider).</p>
+      <p class="status" id="status-text">Powered by Render backend (perplexity/pplx-decider-v1.3:free).</p>
+    </form>
+
+    <form class="card add-stop-bar" id="manual-form">
+      <div class="row">
+        <input id="m-name" class="grow" type="text" placeholder="Add stop manually (e.g., Coffee House)" required />
+        <select id="m-cat">
+          <option value="sight">Sight</option>
+          <option value="food">Food</option>
+          <option value="stay">Stay</option>
+          <option value="transit">Transit</option>
+        </select>
+        <input id="m-time" type="time" value="12:00" />
+        <input id="m-cost" type="number" min="0" placeholder="Cost" style="width:90px;" />
+        <input id="m-lat" type="number" step="any" placeholder="Lat" style="width:105px;" />
+        <input id="m-lng" type="number" step="any" placeholder="Lng" style="width:105px;" />
+        <button type="submit">+ Add Stop</button>
+      </div>
     </form>
 
     <div class="tabs" id="day-tabs"></div>
 
     <div class="layout">
-      <section class="stops" id="stops-list"></section>
+      <section>
+        <div class="day-stats" id="day-stats"></div>
+        <div class="stops" id="stops-list"></div>
+      </section>
       <section class="map-card">
         <div id="map"></div>
       </section>
@@ -201,9 +240,9 @@
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <script>
-    // Change this to your live Render backend URL (no trailing slash)
-    const API_BASE_URL = "http://localhost:8000";
-    const STORAGE_KEY = "wander_itinerary_trip_v1";
+    // Replace with your live Render URL (no trailing slash)
+    const API_BASE_URL = "https://your-wander-backend.onrender.com";
+    const STORAGE_KEY = "wander_itinerary_trip_v2";
 
     const DEFAULT_TRIP = {
       id: "demo-kolkata-weekend",
@@ -282,6 +321,36 @@
       ]
     };
 
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function haversineKm(lat1, lon1, lat2, lon2) {
+      const R = 6371;
+      const toRad = (deg) => (deg * Math.PI) / 180;
+      const dLat = toRad(lat2 - lat1);
+      const dLon = toRad(lon2 - lon1);
+      const a =
+        Math.sin(dLat / 2) ** 2 +
+        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function dayDistanceKm(stops) {
+      let total = 0;
+      for (let i = 1; i < stops.length; i++) {
+        const a = stops[i - 1], b = stops[i];
+        if ([a.lat, a.lng, b.lat, b.lng].every((v) => Number.isFinite(Number(v)))) {
+          total += haversineKm(Number(a.lat), Number(a.lng), Number(b.lat), Number(b.lng));
+        }
+      }
+      return total;
+    }
+
     function loadTrip() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
@@ -295,7 +364,6 @@
     let activeDay = trip.days[0]?.day || 1;
     let previousTrip = null;
 
-    // Leaflet setup
     const map = L.map("map").setView([22.5726, 88.3639], 12);
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
       attribution: "&copy; OpenStreetMap contributors",
@@ -315,8 +383,7 @@
 
     function computeTotalCost() {
       return trip.days.reduce(
-        (sum, d) =>
-          sum + d.stops.reduce((ds, s) => ds + (Number(s.estimatedCost) || 0), 0),
+        (sum, d) => sum + d.stops.reduce((ds, s) => ds + (Number(s.estimatedCost) || 0), 0),
         0
       );
     }
@@ -333,169 +400,5 @@
         L.polyline(latLngs, {
           color: "#2563eb",
           weight: 4,
-          opacity: 0.8,
+          opacity: 0.85,
           dashArray: "6 6"
-        }).addTo(layerGroup);
-      }
-
-      valid.forEach((s, i) => {
-        const icon = L.divIcon({
-          className: "",
-          html: `<div style="width:26px;height:26px;border-radius:50%;background:#2563eb;color:#fff;font-weight:700;font-size:12px;display:flex;align-items:center;justify-content:center;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.3);">${i + 1}</div>`,
-          iconSize: [26, 26],
-          iconAnchor: [13, 13]
-        });
-        L.marker([s.lat, s.lng], { icon })
-          .bindPopup(`<strong>${i + 1}. ${s.name}</strong><br>${s.category}${s.startTime ? " • " + s.startTime : ""}`)
-          .addTo(layerGroup);
-      });
-
-      map.fitBounds(L.latLngBounds(latLngs), { padding: [40, 40], maxZoom: 15 });
-    }
-
-    function render() {
-      document.getElementById("trip-title").textContent = trip.title;
-      document.getElementById("trip-route").textContent = `${trip.origin} → ${trip.destination}`;
-      document.getElementById("budget-pill").textContent =
-        `Est. Budget: ${trip.currency} ${computeTotalCost().toLocaleString()}`;
-
-      // Tabs
-      const tabsEl = document.getElementById("day-tabs");
-      tabsEl.innerHTML = "";
-      trip.days.forEach((d) => {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.textContent = `Day ${d.day}: ${d.title}`;
-        if (d.day === activeDay) btn.className = "active";
-        btn.onclick = () => {
-          activeDay = d.day;
-          render();
-        };
-        tabsEl.appendChild(btn);
-      });
-
-      // Stops
-      const dayPlan = getCurrentDay();
-      const listEl = document.getElementById("stops-list");
-      listEl.innerHTML = "";
-
-      if (!dayPlan || dayPlan.stops.length === 0) {
-        listEl.innerHTML = `<div class="empty">No stops left on Day ${activeDay}.</div>`;
-      } else {
-        dayPlan.stops.forEach((s, idx) => {
-          const card = document.createElement("div");
-          card.className = "stop-card";
-
-          const metaParts = [s.category];
-          if (s.startTime) metaParts.push(s.startTime);
-          if (s.durationMins) metaParts.push(`${s.durationMins} min`);
-          if (typeof s.estimatedCost === "number") metaParts.push(`${trip.currency} ${s.estimatedCost}`);
-
-          card.innerHTML = `
-            <div>
-              <div class="stop-title"><span class="badge">${idx + 1}</span>${s.name}</div>
-              <p class="meta">${metaParts.join(" • ")}</p>
-              ${s.notes ? `<p class="notes">${s.notes}</p>` : ""}
-            </div>
-            <div class="actions">
-              <button type="button" data-op="up" ${idx === 0 ? "disabled" : ""}>↑</button>
-              <button type="button" data-op="down" ${idx === dayPlan.stops.length - 1 ? "disabled" : ""}>↓</button>
-              <button type="button" class="del" data-op="del">✕</button>
-            </div>
-          `;
-
-          card.querySelector('[data-op="up"]').onclick = () => {
-            if (idx === 0) return;
-            const [item] = dayPlan.stops.splice(idx, 1);
-            dayPlan.stops.splice(idx - 1, 0, item);
-            saveTrip();
-            render();
-          };
-          card.querySelector('[data-op="down"]').onclick = () => {
-            if (idx === dayPlan.stops.length - 1) return;
-            const [item] = dayPlan.stops.splice(idx, 1);
-            dayPlan.stops.splice(idx + 1, 0, item);
-            saveTrip();
-            render();
-          };
-          card.querySelector('[data-op="del"]').onclick = () => {
-            dayPlan.stops.splice(idx, 1);
-            saveTrip();
-            render();
-          };
-
-          listEl.appendChild(card);
-        });
-      }
-
-      document.getElementById("undo-btn").style.display = previousTrip ? "inline-block" : "none";
-      renderMap(dayPlan ? dayPlan.stops : []);
-    }
-
-    // AI Edit Form -> Render /api/modify-trip
-    document.getElementById("ai-form").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const input = document.getElementById("instruction-input");
-      const statusEl = document.getElementById("status-text");
-      const applyBtn = document.getElementById("apply-btn");
-      const instruction = input.value.trim();
-      if (!instruction) return;
-
-      applyBtn.disabled = true;
-      applyBtn.textContent = "Deciding...";
-      statusEl.textContent = "Sending request to pplx-decider...";
-
-      try {
-        const snapshot = structuredClone(trip);
-        const res = await fetch(`${API_BASE_URL}/api/modify-trip`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            instruction,
-            currentTrip: trip,
-            activeDay
-          })
-        });
-
-        if (!res.ok) {
-          const err = await res.json().catch(() => ({}));
-          throw new Error(err.detail || `Server error (${res.status})`);
-        }
-
-        const data = await res.json();
-        previousTrip = snapshot;
-        trip = data.trip;
-        saveTrip();
-        input.value = "";
-        statusEl.textContent = data.assistantNote || "Itinerary updated.";
-        render();
-      } catch (err) {
-        statusEl.textContent = err.message || "Request failed. Check API_BASE_URL and CORS.";
-      } finally {
-        applyBtn.disabled = false;
-        applyBtn.textContent = "Apply Edit";
-      }
-    });
-
-    document.getElementById("undo-btn").onclick = () => {
-      if (!previousTrip) return;
-      trip = previousTrip;
-      previousTrip = null;
-      saveTrip();
-      document.getElementById("status-text").textContent = "Reverted last edit.";
-      render();
-    };
-
-    document.getElementById("reset-btn").onclick = () => {
-      previousTrip = structuredClone(trip);
-      trip = structuredClone(DEFAULT_TRIP);
-      activeDay = 1;
-      saveTrip();
-      document.getElementById("status-text").textContent = "Demo trip restored.";
-      render();
-    };
-
-    render();
-  </script>
-</body>
-</html>
