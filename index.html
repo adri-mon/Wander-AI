@@ -4,6 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Wander Itinerary Planner</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
   <link
     rel="stylesheet"
     href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
@@ -11,199 +17,379 @@
   />
   <style>
     :root {
-      --bg: #f8fafc;
+      --bg: #f6f7f9;
       --surface: #ffffff;
-      --border: #e2e8f0;
+      --surface-subtle: #f1f5f9;
+      --border: #e5e7eb;
       --text: #0f172a;
       --muted: #64748b;
       --primary: #2563eb;
       --primary-hover: #1d4ed8;
+      --primary-soft: #eff6ff;
       --danger: #dc2626;
-      --radius: 12px;
+      --danger-soft: #fef2f2;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow-md: 0 6px 20px rgba(15, 23, 42, 0.06);
+      --radius: 14px;
+      --radius-sm: 10px;
     }
+
+    [data-theme="dark"] {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-subtle: #1e293b;
+      --border: #1f2937;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --primary-soft: rgba(59, 130, 246, 0.14);
+      --danger: #f87171;
+      --danger-soft: rgba(248, 113, 113, 0.12);
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+      --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+
     * { box-sizing: border-box; }
+
     body {
       margin: 0;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      font-family: "Inter", system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
-      padding: 16px;
+      -webkit-font-smoothing: antialiased;
+      transition: background 0.2s ease, color 0.2s ease;
     }
-    .container { max-width: 1280px; margin: 0 auto; }
-    header {
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      backdrop-filter: blur(12px);
+      background: color-mix(in srgb, var(--surface) 84%, transparent);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar-inner {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 12px 20px;
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
       gap: 12px;
-      margin-bottom: 14px;
     }
-    header h1 { margin: 0; font-size: 1.5rem; }
-    header p { margin: 4px 0 0; color: var(--muted); font-size: 0.9rem; }
-    .header-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    .pill {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      padding: 7px 12px;
+
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-icon {
+      width: 38px;
+      height: 38px;
       border-radius: 10px;
-      font-weight: 600;
-      font-size: 0.85rem;
+      background: linear-gradient(135deg, var(--primary), #6366f1);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 1rem;
+      box-shadow: var(--shadow-sm);
     }
+    .brand h1 { margin: 0; font-size: 1.15rem; font-weight: 700; letter-spacing: -0.02em; }
+    .brand p { margin: 2px 0 0; font-size: 0.8rem; color: var(--muted); }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .pill {
+      background: var(--primary-soft);
+      color: var(--primary);
+      border: 1px solid color-mix(in srgb, var(--primary) 22%, transparent);
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 0.82rem;
+    }
+
+    .container {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 18px 20px 28px;
+    }
+
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
       padding: 12px;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow-sm);
     }
-    .row { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    .ai-card {
+      background: linear-gradient(180deg, var(--surface), color-mix(in srgb, var(--primary-soft) 35%, var(--surface)));
+      border-color: color-mix(in srgb, var(--primary) 24%, var(--border));
+    }
+
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
     input, select {
-      padding: 9px 11px;
+      padding: 9px 12px;
       border: 1px solid var(--border);
-      border-radius: 8px;
+      border-radius: var(--radius-sm);
       font-size: 0.88rem;
-      background: #fff;
+      font-family: inherit;
+      background: var(--surface);
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
-    .grow { flex: 1; min-width: 200px; }
+    input:focus, select:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--primary-soft);
+    }
+    input::placeholder { color: var(--muted); }
+    .grow { flex: 1; min-width: 220px; }
+
     button {
       cursor: pointer;
       border: 1px solid var(--border);
       background: var(--surface);
       color: var(--text);
-      border-radius: 8px;
+      border-radius: var(--radius-sm);
       padding: 8px 13px;
-      font-size: 0.86rem;
+      font-size: 0.84rem;
       font-weight: 500;
+      font-family: inherit;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.08s ease;
     }
+    button:hover:not(:disabled) {
+      background: var(--surface-subtle);
+      border-color: color-mix(in srgb, var(--text) 18%, var(--border));
+    }
+    button:active:not(:disabled) { transform: scale(0.98); }
     button.primary {
       background: var(--primary);
       border-color: var(--primary);
       color: #fff;
+      font-weight: 600;
     }
-    button.primary:hover { background: var(--primary-hover); }
-    button:disabled { opacity: 0.45; cursor: not-allowed; }
-    .status { margin: 8px 0 0; font-size: 0.8rem; color: var(--muted); }
+    button.primary:hover:not(:disabled) { background: var(--primary-hover); }
+    button.ghost { background: transparent; }
+    button:disabled { opacity: 0.42; cursor: not-allowed; }
+
+    .status {
+      margin: 8px 2px 0;
+      font-size: 0.79rem;
+      color: var(--muted);
+    }
+
     .tabs {
       display: flex;
       gap: 8px;
       overflow-x: auto;
-      margin-bottom: 14px;
+      padding: 2px 0 12px;
       align-items: center;
     }
-    .tabs button.active {
-      background: var(--primary);
-      border-color: var(--primary);
-      color: #fff;
+    .tabs button {
+      border-radius: 999px;
+      padding: 7px 14px;
+      white-space: nowrap;
+      font-size: 0.84rem;
     }
+    .tabs button.active {
+      background: var(--text);
+      border-color: var(--text);
+      color: var(--surface);
+      font-weight: 600;
+    }
+
     .layout {
       display: grid;
       grid-template-columns: 1fr;
       gap: 16px;
+      align-items: start;
     }
-    @media (min-width: 900px) {
+    @media (min-width: 960px) {
       .layout { grid-template-columns: 5fr 7fr; }
+      .map-card { position: sticky; top: 82px; }
     }
+
     .day-stats {
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
-      margin-bottom: 10px;
-      font-size: 0.82rem;
+      margin-bottom: 12px;
+    }
+    .stat-chip {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 0.78rem;
       color: var(--muted);
     }
+    .stat-chip strong { color: var(--text); font-weight: 600; }
+
     .stops { display: flex; flex-direction: column; gap: 10px; }
+
     .stop-card {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 12px;
+      padding: 14px;
       display: flex;
       justify-content: space-between;
       gap: 12px;
-      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.12s ease, box-shadow 0.15s ease, border-color 0.15s ease;
     }
+    .stop-card:hover {
+      border-color: color-mix(in srgb, var(--primary) 35%, var(--border));
+      box-shadow: var(--shadow-md);
+      transform: translateY(-1px);
+    }
+
     .stop-title {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 9px;
       font-weight: 600;
-      font-size: 0.95rem;
+      font-size: 0.96rem;
+      letter-spacing: -0.01em;
     }
     .badge {
-      width: 22px;
-      height: 22px;
+      width: 24px;
+      height: 24px;
       border-radius: 50%;
       background: var(--primary);
       color: #fff;
       font-size: 0.75rem;
+      font-weight: 700;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
     }
+    .cat-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: var(--surface-subtle);
+      color: var(--muted);
+    }
+    .cat-food { background: #fef3c7; color: #92400e; }
+    .cat-sight { background: #dbeafe; color: #1e40af; }
+    .cat-stay { background: #ede9fe; color: #5b21b6; }
+    .cat-transit { background: #dcfce7; color: #166534; }
+
+    [data-theme="dark"] .cat-food { background: rgba(245, 158, 11, 0.18); color: #fcd34d; }
+    [data-theme="dark"] .cat-sight { background: rgba(59, 130, 246, 0.18); color: #93c5fd; }
+    [data-theme="dark"] .cat-stay { background: rgba(139, 92, 246, 0.18); color: #c4b5fd; }
+    [data-theme="dark"] .cat-transit { background: rgba(34, 197, 94, 0.18); color: #86efac; }
+
     .meta {
-      margin: 4px 0 0;
+      margin: 6px 0 0 33px;
       font-size: 0.8rem;
       color: var(--muted);
-      text-transform: capitalize;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
     }
-    .notes { margin: 6px 0 0; font-size: 0.82rem; color: #334155; }
+    .notes {
+      margin: 6px 0 0 33px;
+      font-size: 0.82rem;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
     .actions { display: flex; flex-direction: column; gap: 4px; }
-    .actions button { padding: 3px 8px; font-size: 0.78rem; }
+    .actions button {
+      padding: 4px 8px;
+      font-size: 0.76rem;
+      border-radius: 7px;
+      min-width: 28px;
+    }
     .actions button.del { color: var(--danger); }
+    .actions button.del:hover { background: var(--danger-soft); border-color: transparent; }
+
     .empty {
       background: var(--surface);
       border: 1px dashed var(--border);
       border-radius: var(--radius);
-      padding: 24px;
+      padding: 28px 16px;
       text-align: center;
       color: var(--muted);
       font-size: 0.9rem;
     }
+
     .map-card {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
       padding: 8px;
-      min-height: 460px;
+      box-shadow: var(--shadow-sm);
+      height: calc(100vh - 104px);
+      min-height: 440px;
     }
-    #map { width: 100%; height: 100%; min-height: 444px; border-radius: 8px; }
+    #map { width: 100%; height: 100%; border-radius: 10px; }
+
     @media print {
-      .edit-bar, .add-stop-bar, .header-actions button, .actions, .tabs button.add-day-btn { display: none !important; }
-      body { background: #fff; padding: 0; }
+      .topbar .header-actions button,
+      .edit-bar,
+      .add-stop-bar,
+      .actions,
+      .tabs button.add-day-btn { display: none !important; }
+      body { background: #fff; color: #000; }
       .layout { grid-template-columns: 1fr; }
-      #map { height: 320px; min-height: 320px; }
+      .map-card { position: static; height: 320px; min-height: 320px; }
     }
   </style>
 </head>
 <body>
-  <div class="container">
-    <header>
-      <div>
-        <h1 id="trip-title">Weekend in Kolkata</h1>
-        <p id="trip-route">Bolpur → Kolkata</p>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon">W</div>
+        <div>
+          <h1 id="trip-title">Weekend in Kolkata</h1>
+          <p id="trip-route">Bolpur → Kolkata</p>
+        </div>
       </div>
       <div class="header-actions">
         <div class="pill" id="budget-pill">Total: INR 0</div>
+        <button type="button" id="theme-btn" title="Toggle theme">Theme</button>
         <button type="button" id="export-btn">Export JSON</button>
-        <button type="button" id="import-btn">Import JSON</button>
+        <button type="button" id="import-btn">Import</button>
         <input type="file" id="import-file" accept=".json,application/json" style="display:none;" />
         <button type="button" onclick="window.print()">Print / PDF</button>
       </div>
-    </header>
+    </div>
+  </header>
 
-    <form class="card edit-bar" id="ai-form">
+  <main class="container">
+    <form class="card ai-card edit-bar" id="ai-form">
       <div class="row">
         <input
           id="instruction-input"
           class="grow"
           type="text"
-          placeholder='AI Edit active day (e.g., "Move Prinsep Ghat earlier", "Remove Victoria Memorial", "Add a restaurant")'
+          placeholder='Ask AI to edit active day (e.g., "Move Prinsep Ghat earlier", "Remove Victoria Memorial", "Add a restaurant")'
           autocomplete="off"
         />
         <button type="submit" class="primary" id="apply-btn">Apply AI Edit</button>
         <button type="button" id="undo-btn" style="display:none;">Undo</button>
-        <button type="button" id="reset-btn">Reset Demo</button>
+        <button type="button" class="ghost" id="reset-btn">Reset Demo</button>
       </div>
       <p class="status" id="status-text">Powered by Render backend (perplexity/pplx-decider-v1.3:free).</p>
     </form>
@@ -219,8 +405,8 @@
         </select>
         <input id="m-time" type="time" value="12:00" />
         <input id="m-cost" type="number" min="0" placeholder="Cost" style="width:90px;" />
-        <input id="m-lat" type="number" step="any" placeholder="Lat" style="width:105px;" />
-        <input id="m-lng" type="number" step="any" placeholder="Lng" style="width:105px;" />
+        <input id="m-lat" type="number" step="any" placeholder="Lat" style="width:104px;" />
+        <input id="m-lng" type="number" step="any" placeholder="Lng" style="width:104px;" />
         <button type="submit">+ Add Stop</button>
       </div>
     </form>
@@ -236,13 +422,24 @@
         <div id="map"></div>
       </section>
     </div>
-  </div>
+  </main>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <script>
     // Replace with your live Render URL (no trailing slash)
     const API_BASE_URL = "https://your-wander-backend.onrender.com";
     const STORAGE_KEY = "wander_itinerary_trip_v2";
+    const THEME_KEY = "wander_itinerary_theme";
+
+    // Theme toggle
+    const savedTheme = localStorage.getItem(THEME_KEY) || "light";
+    document.documentElement.setAttribute("data-theme", savedTheme);
+    document.getElementById("theme-btn").onclick = () => {
+      const next =
+        document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", next);
+      localStorage.setItem(THEME_KEY, next);
+    };
 
     const DEFAULT_TRIP = {
       id: "demo-kolkata-weekend",
@@ -402,3 +599,253 @@
           weight: 4,
           opacity: 0.85,
           dashArray: "6 6"
+        }).addTo(layerGroup);
+      }
+
+      valid.forEach((s, i) => {
+        const icon = L.divIcon({
+          className: "",
+          html: `<div style="width:28px;height:28px;border-radius:50%;background:#2563eb;color:#fff;font-weight:700;font-size:12px;display:flex;align-items:center;justify-content:center;border:2px solid #fff;box-shadow:0 3px 8px rgba(0,0,0,.28);">${i + 1}</div>`,
+          iconSize: [28, 28],
+          iconAnchor: [14, 14]
+        });
+        L.marker([Number(s.lat), Number(s.lng)], { icon })
+          .bindPopup(
+            `<strong>${i + 1}. ${escapeHtml(s.name)}</strong><br>${escapeHtml(s.category)}${
+              s.startTime ? " • " + escapeHtml(s.startTime) : ""
+            }`
+          )
+          .addTo(layerGroup);
+      });
+
+      map.fitBounds(L.latLngBounds(latLngs), { padding: [44, 44], maxZoom: 15 });
+    }
+
+    function render() {
+      document.getElementById("trip-title").textContent = trip.title;
+      document.getElementById("trip-route").textContent = `${trip.origin} → ${trip.destination}`;
+      document.getElementById("budget-pill").textContent =
+        `Total: ${trip.currency} ${computeTotalCost().toLocaleString()}`;
+
+      const tabsEl = document.getElementById("day-tabs");
+      tabsEl.innerHTML = "";
+      trip.days.forEach((d) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = `Day ${d.day}: ${d.title}`;
+        if (d.day === activeDay) btn.className = "active";
+        btn.onclick = () => {
+          activeDay = d.day;
+          render();
+        };
+        tabsEl.appendChild(btn);
+      });
+
+      const addDayBtn = document.createElement("button");
+      addDayBtn.type = "button";
+      addDayBtn.className = "add-day-btn";
+      addDayBtn.textContent = "+ Day";
+      addDayBtn.onclick = () => {
+        previousTrip = structuredClone(trip);
+        const nextNum = Math.max(0, ...trip.days.map((d) => d.day)) + 1;
+        trip.days.push({ day: nextNum, title: "New Day", stops: [] });
+        activeDay = nextNum;
+        saveTrip();
+        render();
+      };
+      tabsEl.appendChild(addDayBtn);
+
+      const dayPlan = getCurrentDay();
+      const dayCost = dayPlan
+        ? dayPlan.stops.reduce((sum, s) => sum + (Number(s.estimatedCost) || 0), 0)
+        : 0;
+      const distKm = dayPlan ? dayDistanceKm(dayPlan.stops) : 0;
+
+      document.getElementById("day-stats").innerHTML = `
+        <span class="stat-chip"><strong>${dayPlan?.stops.length || 0}</strong> stops</span>
+        <span class="stat-chip"><strong>${distKm.toFixed(1)} km</strong> route</span>
+        <span class="stat-chip"><strong>${trip.currency} ${dayCost.toLocaleString()}</strong> day budget</span>
+      `;
+
+      const listEl = document.getElementById("stops-list");
+      listEl.innerHTML = "";
+
+      if (!dayPlan || dayPlan.stops.length === 0) {
+        listEl.innerHTML = `<div class="empty">No stops on Day ${activeDay}. Add one above or ask AI.</div>`;
+      } else {
+        dayPlan.stops.forEach((s, idx) => {
+          const card = document.createElement("div");
+          card.className = "stop-card";
+
+          const cat = ["food", "sight", "stay", "transit"].includes(s.category)
+            ? s.category
+            : "sight";
+          const metaItems = [`<span class="cat-tag cat-${cat}">${escapeHtml(cat)}</span>`];
+          if (s.startTime) metaItems.push(`<span>${escapeHtml(s.startTime)}</span>`);
+          if (s.durationMins) metaItems.push(`<span>${escapeHtml(s.durationMins)} min</span>`);
+          if (typeof s.estimatedCost === "number") {
+            metaItems.push(`<span>${escapeHtml(trip.currency)} ${s.estimatedCost}</span>`);
+          }
+
+          card.innerHTML = `
+            <div>
+              <div class="stop-title"><span class="badge">${idx + 1}</span>${escapeHtml(s.name)}</div>
+              <div class="meta">${metaItems.join("")}</div>
+              ${s.notes ? `<p class="notes">${escapeHtml(s.notes)}</p>` : ""}
+            </div>
+            <div class="actions">
+              <button type="button" data-op="up" ${idx === 0 ? "disabled" : ""} title="Move up">↑</button>
+              <button type="button" data-op="down" ${idx === dayPlan.stops.length - 1 ? "disabled" : ""} title="Move down">↓</button>
+              <button type="button" class="del" data-op="del" title="Remove">✕</button>
+            </div>
+          `;
+
+          card.querySelector('[data-op="up"]').onclick = () => {
+            if (idx === 0) return;
+            previousTrip = structuredClone(trip);
+            const [item] = dayPlan.stops.splice(idx, 1);
+            dayPlan.stops.splice(idx - 1, 0, item);
+            saveTrip();
+            render();
+          };
+          card.querySelector('[data-op="down"]').onclick = () => {
+            if (idx === dayPlan.stops.length - 1) return;
+            previousTrip = structuredClone(trip);
+            const [item] = dayPlan.stops.splice(idx, 1);
+            dayPlan.stops.splice(idx + 1, 0, item);
+            saveTrip();
+            render();
+          };
+          card.querySelector('[data-op="del"]').onclick = () => {
+            previousTrip = structuredClone(trip);
+            dayPlan.stops.splice(idx, 1);
+            saveTrip();
+            render();
+          };
+
+          listEl.appendChild(card);
+        });
+      }
+
+      document.getElementById("undo-btn").style.display = previousTrip ? "inline-block" : "none";
+      renderMap(dayPlan ? dayPlan.stops : []);
+    }
+
+    document.getElementById("manual-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const dayPlan = getCurrentDay();
+      if (!dayPlan) return;
+      const last = dayPlan.stops[dayPlan.stops.length - 1];
+      const name = document.getElementById("m-name").value.trim();
+      const latVal = parseFloat(document.getElementById("m-lat").value);
+      const lngVal = parseFloat(document.getElementById("m-lng").value);
+
+      previousTrip = structuredClone(trip);
+      dayPlan.stops.push({
+        id: crypto.randomUUID().slice(0, 8),
+        name,
+        category: document.getElementById("m-cat").value,
+        startTime: document.getElementById("m-time").value || undefined,
+        durationMins: 60,
+        estimatedCost: Number(document.getElementById("m-cost").value) || 0,
+        lat: Number.isFinite(latVal) ? latVal : (last ? Number(last.lat) + 0.006 : 22.5726),
+        lng: Number.isFinite(lngVal) ? lngVal : (last ? Number(last.lng) + 0.006 : 88.3639),
+        notes: ""
+      });
+      e.target.reset();
+      saveTrip();
+      render();
+    });
+
+    document.getElementById("ai-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const input = document.getElementById("instruction-input");
+      const statusEl = document.getElementById("status-text");
+      const applyBtn = document.getElementById("apply-btn");
+      const instruction = input.value.trim();
+      if (!instruction) return;
+
+      applyBtn.disabled = true;
+      applyBtn.textContent = "Deciding...";
+      statusEl.textContent = "Sending request to pplx-decider...";
+
+      try {
+        const snapshot = structuredClone(trip);
+        const res = await fetch(`${API_BASE_URL}/api/modify-trip`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ instruction, currentTrip: trip, activeDay })
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.detail || `Server error (${res.status})`);
+        }
+        const data = await res.json();
+        previousTrip = snapshot;
+        trip = data.trip;
+        saveTrip();
+        input.value = "";
+        statusEl.textContent = data.assistantNote || "Itinerary updated.";
+        render();
+      } catch (err) {
+        statusEl.textContent = err.message || "Request failed. Check API_BASE_URL and CORS.";
+      } finally {
+        applyBtn.disabled = false;
+        applyBtn.textContent = "Apply AI Edit";
+      }
+    });
+
+    document.getElementById("export-btn").onclick = () => {
+      const blob = new Blob([JSON.stringify(trip, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${trip.title.toLowerCase().replace(/\s+/g, "-")}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    };
+    document.getElementById("import-btn").onclick = () => {
+      document.getElementById("import-file").click();
+    };
+    document.getElementById("import-file").onchange = (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (!Array.isArray(parsed.days)) throw new Error("Invalid trip file.");
+          previousTrip = structuredClone(trip);
+          trip = parsed;
+          activeDay = trip.days[0]?.day || 1;
+          saveTrip();
+          render();
+        } catch {
+          document.getElementById("status-text").textContent = "Could not import invalid JSON file.";
+        }
+      };
+      reader.readAsText(file);
+    };
+
+    document.getElementById("undo-btn").onclick = () => {
+      if (!previousTrip) return;
+      trip = previousTrip;
+      previousTrip = null;
+      saveTrip();
+      document.getElementById("status-text").textContent = "Reverted last change.";
+      render();
+    };
+
+    document.getElementById("reset-btn").onclick = () => {
+      previousTrip = structuredClone(trip);
+      trip = structuredClone(DEFAULT_TRIP);
+      activeDay = 1;
+      saveTrip();
+      document.getElementById("status-text").textContent = "Demo trip restored.";
+      render();
+    };
+
+    render();
+  </script>
+</body>
+</html>
