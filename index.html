@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Wander Itinerary Planner</title>
+  <title>WANDER AI — Travel Itinerary Planner</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
     rel="stylesheet"
   />
   <link
@@ -90,11 +90,17 @@
       color: #fff;
       display: grid;
       place-items: center;
-      font-weight: 700;
+      font-weight: 800;
       font-size: 1rem;
       box-shadow: var(--shadow-sm);
     }
-    .brand h1 { margin: 0; font-size: 1.15rem; font-weight: 700; letter-spacing: -0.02em; }
+    .brand h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
     .brand p { margin: 2px 0 0; font-size: 0.8rem; color: var(--muted); }
 
     .header-actions {
@@ -117,16 +123,31 @@
     .container {
       max-width: 1360px;
       margin: 0 auto;
-      padding: 18px 20px 28px;
+      padding: 18px 20px 32px;
     }
 
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 12px;
+      padding: 14px;
       margin-bottom: 12px;
       box-shadow: var(--shadow-sm);
+    }
+
+    .planner-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--muted);
+      letter-spacing: 0.02em;
     }
 
     .ai-card {
@@ -136,7 +157,7 @@
 
     .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 
-    input, select {
+    input, select, textarea {
       padding: 9px 12px;
       border: 1px solid var(--border);
       border-radius: var(--radius-sm);
@@ -147,11 +168,12 @@
       outline: none;
       transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
-    input:focus, select:focus {
+    textarea { resize: vertical; min-height: 68px; width: 100%; }
+    input:focus, select:focus, textarea:focus {
       border-color: var(--primary);
       box-shadow: 0 0 0 3px var(--primary-soft);
     }
-    input::placeholder { color: var(--muted); }
+    input::placeholder, textarea::placeholder { color: var(--muted); }
     .grow { flex: 1; min-width: 220px; }
 
     button {
@@ -181,11 +203,7 @@
     button.ghost { background: transparent; }
     button:disabled { opacity: 0.42; cursor: not-allowed; }
 
-    .status {
-      margin: 8px 2px 0;
-      font-size: 0.79rem;
-      color: var(--muted);
-    }
+    .status { margin: 8px 2px 0; font-size: 0.79rem; color: var(--muted); }
 
     .tabs {
       display: flex;
@@ -274,10 +292,18 @@
       justify-content: center;
       flex-shrink: 0;
     }
+    .time-pill {
+      font-size: 0.76rem;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      white-space: nowrap;
+    }
     .cat-tag {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
       font-size: 0.72rem;
       font-weight: 600;
       text-transform: uppercase;
@@ -333,6 +359,32 @@
       font-size: 0.9rem;
     }
 
+    .schedule-sheet {
+      margin-top: 22px;
+    }
+    .schedule-sheet h2 {
+      margin: 0 0 10px;
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+    .schedule-day {
+      border-top: 1px solid var(--border);
+      padding: 12px 0;
+    }
+    .schedule-day:first-of-type { border-top: none; padding-top: 4px; }
+    .schedule-day-title {
+      font-weight: 700;
+      font-size: 0.92rem;
+      margin-bottom: 6px;
+    }
+    .schedule-list {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 0.86rem;
+      line-height: 1.65;
+      color: var(--text);
+    }
+
     .map-card {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -346,6 +398,7 @@
 
     @media print {
       .topbar .header-actions button,
+      .planner-card,
       .edit-bar,
       .add-stop-bar,
       .actions,
@@ -362,8 +415,8 @@
       <div class="brand">
         <div class="brand-icon">W</div>
         <div>
-          <h1 id="trip-title">Weekend in Kolkata</h1>
-          <p id="trip-route">Bolpur → Kolkata</p>
+          <h1>WANDER AI</h1>
+          <p id="trip-summary-sub">Bolpur → Kolkata • 2 travellers • INR 1,325 est.</p>
         </div>
       </div>
       <div class="header-actions">
@@ -378,6 +431,56 @@
   </header>
 
   <main class="container">
+    <!-- Separate Trip Inputs + Comments / Instructions -->
+    <form class="card planner-card" id="trip-setup-form">
+      <div class="planner-grid">
+        <div class="field">
+          <label for="inp-origin">Origin Point</label>
+          <input id="inp-origin" type="text" placeholder="e.g., Bolpur" required />
+        </div>
+        <div class="field">
+          <label for="inp-destination">Destination Point</label>
+          <input id="inp-destination" type="text" placeholder="e.g., Kolkata" required />
+        </div>
+        <div class="field">
+          <label for="inp-travellers">Number of Travellers</label>
+          <input id="inp-travellers" type="number" min="1" max="50" value="2" required />
+        </div>
+        <div class="field">
+          <label for="inp-budget">Total Budget (INR)</label>
+          <input id="inp-budget" type="number" min="0" step="50" placeholder="e.g., 10000" required />
+        </div>
+        <div class="field">
+          <label for="inp-pace">Pace Type</label>
+          <select id="inp-pace">
+            <option value="relaxed">Relaxed</option>
+            <option value="balanced" selected>Balanced</option>
+            <option value="packed">Packed</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="inp-days">Duration (Days)</label>
+          <input id="inp-days" type="number" min="1" max="14" value="2" required />
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="inp-comments">Comments &amp; Instructions to Keep in Mind Before Planning</label>
+        <textarea
+          id="inp-comments"
+          placeholder="e.g., Vegetarian food only, avoid long walks in afternoon heat, senior citizen friendly, prefer metro/transit..."
+        ></textarea>
+      </div>
+
+      <div class="row" style="margin-top:10px; justify-content:space-between;">
+        <span class="status" id="setup-status" style="margin:0;">
+          Saved locally with your trip preferences and planning notes.
+        </span>
+        <button type="submit" class="primary">Save Trip Preferences</button>
+      </div>
+    </form>
+
+    <!-- AI Edit Bar (Render pplx-decider) -->
     <form class="card ai-card edit-bar" id="ai-form">
       <div class="row">
         <input
@@ -394,6 +497,7 @@
       <p class="status" id="status-text">Powered by Render backend (perplexity/pplx-decider-v1.3:free).</p>
     </form>
 
+    <!-- Manual Add Stop -->
     <form class="card add-stop-bar" id="manual-form">
       <div class="row">
         <input id="m-name" class="grow" type="text" placeholder="Add stop manually (e.g., Coffee House)" required />
@@ -403,16 +507,19 @@
           <option value="stay">Stay</option>
           <option value="transit">Transit</option>
         </select>
-        <input id="m-time" type="time" value="12:00" />
+        <input id="m-start" type="time" value="12:00" title="Start time" />
+        <input id="m-end" type="time" value="13:30" title="End time" />
         <input id="m-cost" type="number" min="0" placeholder="Cost" style="width:90px;" />
-        <input id="m-lat" type="number" step="any" placeholder="Lat" style="width:104px;" />
-        <input id="m-lng" type="number" step="any" placeholder="Lng" style="width:104px;" />
+        <input id="m-lat" type="number" step="any" placeholder="Lat" style="width:100px;" />
+        <input id="m-lng" type="number" step="any" placeholder="Lng" style="width:100px;" />
         <button type="submit">+ Add Stop</button>
       </div>
     </form>
 
+    <!-- Day Tabs -->
     <div class="tabs" id="day-tabs"></div>
 
+    <!-- Split Layout (Unchanged Map Architecture) -->
     <div class="layout">
       <section>
         <div class="day-stats" id="day-stats"></div>
@@ -422,16 +529,20 @@
         <div id="map"></div>
       </section>
     </div>
+
+    <!-- Full Day-by-Day Output Sheet -->
+    <section class="card schedule-sheet" id="schedule-sheet">
+      <h2>Day-by-Day Itinerary Output</h2>
+      <div id="schedule-days"></div>
+    </section>
   </main>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <script>
-    // Replace with your live Render URL (no trailing slash)
     const API_BASE_URL = "https://your-wander-backend.onrender.com";
-    const STORAGE_KEY = "wander_itinerary_trip_v2";
-    const THEME_KEY = "wander_itinerary_theme";
+    const STORAGE_KEY = "wander_ai_trip_v3";
+    const THEME_KEY = "wander_ai_theme";
 
-    // Theme toggle
     const savedTheme = localStorage.getItem(THEME_KEY) || "light";
     document.documentElement.setAttribute("data-theme", savedTheme);
     document.getElementById("theme-btn").onclick = () => {
@@ -446,6 +557,10 @@
       title: "Weekend in Kolkata",
       origin: "Bolpur",
       destination: "Kolkata",
+      travellers: 2,
+      totalBudget: 10000,
+      pace: "balanced",
+      comments: "Keep midday breaks for food and avoid heavy traffic pockets.",
       currency: "INR",
       days: [
         {
@@ -459,6 +574,7 @@
               lat: 22.5448,
               lng: 88.3426,
               startTime: "09:30",
+              endTime: "11:30",
               durationMins: 120,
               estimatedCost: 50,
               notes: "Go early to beat the afternoon heat."
@@ -470,6 +586,7 @@
               lat: 22.5519,
               lng: 88.3523,
               startTime: "13:00",
+              endTime: "14:00",
               durationMins: 60,
               estimatedCost: 600,
               notes: "Grab a quick meal around Park Street."
@@ -481,6 +598,7 @@
               lat: 22.5567,
               lng: 88.3324,
               startTime: "16:30",
+              endTime: "18:00",
               durationMins: 90,
               estimatedCost: 0,
               notes: "Sunset walk along the Hooghly River."
@@ -498,6 +616,7 @@
               lat: 22.5579,
               lng: 88.3511,
               startTime: "10:30",
+              endTime: "12:30",
               durationMins: 120,
               estimatedCost: 75,
               notes: "Check out the fossils and Egyptian gallery."
@@ -509,6 +628,7 @@
               lat: 22.5851,
               lng: 88.3468,
               startTime: "16:00",
+              endTime: "17:00",
               durationMins: 60,
               estimatedCost: 0,
               notes: "Evening breeze by the ghat."
@@ -524,6 +644,19 @@
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;");
+    }
+
+    function addMinutes(hhmm, mins) {
+      const [h, m] = String(hhmm || "09:00").split(":").map(Number);
+      if (!Number.isFinite(h) || !Number.isFinite(m)) return "10:00";
+      const total = (h * 60 + m + (Number(mins) || 60)) % (24 * 60);
+      return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
+    }
+
+    function formatTiming(stop) {
+      const start = stop.startTime || "Flexible";
+      const end = stop.endTime || (stop.startTime ? addMinutes(stop.startTime, stop.durationMins || 60) : "");
+      return end ? `${start} – ${end}` : start;
     }
 
     function haversineKm(lat1, lon1, lat2, lon2) {
@@ -551,7 +684,7 @@
     function loadTrip() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        return raw ? JSON.parse(raw) : structuredClone(DEFAULT_TRIP);
+        return raw ? { ...structuredClone(DEFAULT_TRIP), ...JSON.parse(raw) } : structuredClone(DEFAULT_TRIP);
       } catch {
         return structuredClone(DEFAULT_TRIP);
       }
@@ -574,11 +707,21 @@
       } catch {}
     }
 
+    function syncSetupInputs() {
+      document.getElementById("inp-origin").value = trip.origin || "";
+      document.getElementById("inp-destination").value = trip.destination || "";
+      document.getElementById("inp-travellers").value = trip.travellers || 1;
+      document.getElementById("inp-budget").value = trip.totalBudget ?? "";
+      document.getElementById("inp-pace").value = trip.pace || "balanced";
+      document.getElementById("inp-days").value = trip.days.length || 1;
+      document.getElementById("inp-comments").value = trip.comments || "";
+    }
+
     function getCurrentDay() {
       return trip.days.find((d) => d.day === activeDay) || trip.days[0];
     }
 
-    function computeTotalCost() {
+    function computeEstimatedCost() {
       return trip.days.reduce(
         (sum, d) => sum + d.stops.reduce((ds, s) => ds + (Number(s.estimatedCost) || 0), 0),
         0
@@ -611,9 +754,7 @@
         });
         L.marker([Number(s.lat), Number(s.lng)], { icon })
           .bindPopup(
-            `<strong>${i + 1}. ${escapeHtml(s.name)}</strong><br>${escapeHtml(s.category)}${
-              s.startTime ? " • " + escapeHtml(s.startTime) : ""
-            }`
+            `<strong>${i + 1}. ${escapeHtml(s.name)}</strong><br>${escapeHtml(formatTiming(s))} • ${escapeHtml(s.category)}`
           )
           .addTo(layerGroup);
       });
@@ -621,11 +762,37 @@
       map.fitBounds(L.latLngBounds(latLngs), { padding: [44, 44], maxZoom: 15 });
     }
 
+    function renderScheduleOutput() {
+      const wrap = document.getElementById("schedule-days");
+      wrap.innerHTML = "";
+      trip.days.forEach((d) => {
+        const block = document.createElement("div");
+        block.className = "schedule-day";
+        const items = (d.stops || [])
+          .map(
+            (s) =>
+              `<li><strong>${escapeHtml(formatTiming(s))}</strong> — ${escapeHtml(s.name)} <em>(${escapeHtml(s.category)})</em>${
+                s.notes ? ` — ${escapeHtml(s.notes)}` : ""
+              }</li>`
+          )
+          .join("");
+        block.innerHTML = `
+          <div class="schedule-day-title">Day ${d.day}: ${escapeHtml(d.title || "Itinerary")}</div>
+          <ol class="schedule-list">${items || "<li>No stops scheduled yet.</li>"}</ol>
+        `;
+        wrap.appendChild(block);
+      });
+    }
+
     function render() {
-      document.getElementById("trip-title").textContent = trip.title;
-      document.getElementById("trip-route").textContent = `${trip.origin} → ${trip.destination}`;
+      const est = computeEstimatedCost();
+      const budgetCap = Number(trip.totalBudget) || 0;
+      document.getElementById("trip-summary-sub").textContent =
+        `${trip.origin} → ${trip.destination} • ${trip.travellers || 1} travellers • ${trip.pace || "balanced"} pace`;
       document.getElementById("budget-pill").textContent =
-        `Total: ${trip.currency} ${computeTotalCost().toLocaleString()}`;
+        budgetCap > 0
+          ? `Est: ${trip.currency} ${est.toLocaleString()} / ${budgetCap.toLocaleString()}`
+          : `Est: ${trip.currency} ${est.toLocaleString()}`;
 
       const tabsEl = document.getElementById("day-tabs");
       tabsEl.innerHTML = "";
@@ -650,6 +817,7 @@
         const nextNum = Math.max(0, ...trip.days.map((d) => d.day)) + 1;
         trip.days.push({ day: nextNum, title: "New Day", stops: [] });
         activeDay = nextNum;
+        syncSetupInputs();
         saveTrip();
         render();
       };
@@ -664,7 +832,7 @@
       document.getElementById("day-stats").innerHTML = `
         <span class="stat-chip"><strong>${dayPlan?.stops.length || 0}</strong> stops</span>
         <span class="stat-chip"><strong>${distKm.toFixed(1)} km</strong> route</span>
-        <span class="stat-chip"><strong>${trip.currency} ${dayCost.toLocaleString()}</strong> day budget</span>
+        <span class="stat-chip"><strong>${trip.currency} ${dayCost.toLocaleString()}</strong> day cost</span>
       `;
 
       const listEl = document.getElementById("stops-list");
@@ -676,21 +844,20 @@
         dayPlan.stops.forEach((s, idx) => {
           const card = document.createElement("div");
           card.className = "stop-card";
-
-          const cat = ["food", "sight", "stay", "transit"].includes(s.category)
-            ? s.category
-            : "sight";
-          const metaItems = [`<span class="cat-tag cat-${cat}">${escapeHtml(cat)}</span>`];
-          if (s.startTime) metaItems.push(`<span>${escapeHtml(s.startTime)}</span>`);
-          if (s.durationMins) metaItems.push(`<span>${escapeHtml(s.durationMins)} min</span>`);
-          if (typeof s.estimatedCost === "number") {
-            metaItems.push(`<span>${escapeHtml(trip.currency)} ${s.estimatedCost}</span>`);
-          }
+          const cat = ["food", "sight", "stay", "transit"].includes(s.category) ? s.category : "sight";
+          const timing = formatTiming(s);
 
           card.innerHTML = `
             <div>
-              <div class="stop-title"><span class="badge">${idx + 1}</span>${escapeHtml(s.name)}</div>
-              <div class="meta">${metaItems.join("")}</div>
+              <div class="stop-title">
+                <span class="badge">${idx + 1}</span>
+                <span>${escapeHtml(s.name)}</span>
+                <span class="time-pill">${escapeHtml(timing)}</span>
+              </div>
+              <div class="meta">
+                <span class="cat-tag cat-${cat}">${escapeHtml(cat)}</span>
+                ${typeof s.estimatedCost === "number" ? `<span>${escapeHtml(trip.currency)} ${s.estimatedCost}</span>` : ""}
+              </div>
               ${s.notes ? `<p class="notes">${escapeHtml(s.notes)}</p>` : ""}
             </div>
             <div class="actions">
@@ -729,8 +896,48 @@
 
       document.getElementById("undo-btn").style.display = previousTrip ? "inline-block" : "none";
       renderMap(dayPlan ? dayPlan.stops : []);
+      renderScheduleOutput();
     }
 
+    // Save Trip Preferences + Comments
+    document.getElementById("trip-setup-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      previousTrip = structuredClone(trip);
+
+      const origin = document.getElementById("inp-origin").value.trim();
+      const destination = document.getElementById("inp-destination").value.trim();
+      const travellers = Math.max(1, Number(document.getElementById("inp-travellers").value) || 1);
+      const totalBudget = Math.max(0, Number(document.getElementById("inp-budget").value) || 0);
+      const pace = document.getElementById("inp-pace").value;
+      const targetDays = Math.max(1, Math.min(14, Number(document.getElementById("inp-days").value) || 1));
+      const comments = document.getElementById("inp-comments").value.trim();
+
+      trip.origin = origin;
+      trip.destination = destination;
+      trip.title = `${destination} Trip (${travellers} ${travellers === 1 ? "person" : "people"})`;
+      trip.travellers = travellers;
+      trip.totalBudget = totalBudget;
+      trip.pace = pace;
+      trip.comments = comments;
+
+      while (trip.days.length < targetDays) {
+        const nextNum = trip.days.length + 1;
+        trip.days.push({ day: nextNum, title: `Day ${nextNum}`, stops: [] });
+      }
+      if (trip.days.length > targetDays) {
+        trip.days = trip.days.slice(0, targetDays);
+      }
+      if (!trip.days.some((d) => d.day === activeDay)) {
+        activeDay = trip.days[0]?.day || 1;
+      }
+
+      saveTrip();
+      render();
+      document.getElementById("setup-status").textContent =
+        "Preferences & instructions saved. Future AI edits will include your comments.";
+    });
+
+    // Manual Add Stop
     document.getElementById("manual-form").addEventListener("submit", (e) => {
       e.preventDefault();
       const dayPlan = getCurrentDay();
@@ -745,7 +952,8 @@
         id: crypto.randomUUID().slice(0, 8),
         name,
         category: document.getElementById("m-cat").value,
-        startTime: document.getElementById("m-time").value || undefined,
+        startTime: document.getElementById("m-start").value || undefined,
+        endTime: document.getElementById("m-end").value || undefined,
         durationMins: 60,
         estimatedCost: Number(document.getElementById("m-cost").value) || 0,
         lat: Number.isFinite(latVal) ? latVal : (last ? Number(last.lat) + 0.006 : 22.5726),
@@ -757,13 +965,18 @@
       render();
     });
 
+    // AI Edit (passes comments + trip context to backend)
     document.getElementById("ai-form").addEventListener("submit", async (e) => {
       e.preventDefault();
       const input = document.getElementById("instruction-input");
       const statusEl = document.getElementById("status-text");
       const applyBtn = document.getElementById("apply-btn");
-      const instruction = input.value.trim();
-      if (!instruction) return;
+      const baseInstruction = input.value.trim();
+      if (!baseInstruction) return;
+
+      const contextNotes = trip.comments
+        ? `${baseInstruction} | Constraints: ${trip.comments} (${trip.travellers} travellers, ${trip.pace} pace, budget ${trip.currency} ${trip.totalBudget})`
+        : baseInstruction;
 
       applyBtn.disabled = true;
       applyBtn.textContent = "Deciding...";
@@ -774,7 +987,11 @@
         const res = await fetch(`${API_BASE_URL}/api/modify-trip`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ instruction, currentTrip: trip, activeDay })
+          body: JSON.stringify({
+            instruction: contextNotes,
+            currentTrip: trip,
+            activeDay
+          })
         });
         if (!res.ok) {
           const err = await res.json().catch(() => ({}));
@@ -782,7 +999,7 @@
         }
         const data = await res.json();
         previousTrip = snapshot;
-        trip = data.trip;
+        trip = { ...trip, ...data.trip };
         saveTrip();
         input.value = "";
         statusEl.textContent = data.assistantNote || "Itinerary updated.";
@@ -816,8 +1033,9 @@
           const parsed = JSON.parse(reader.result);
           if (!Array.isArray(parsed.days)) throw new Error("Invalid trip file.");
           previousTrip = structuredClone(trip);
-          trip = parsed;
+          trip = { ...structuredClone(DEFAULT_TRIP), ...parsed };
           activeDay = trip.days[0]?.day || 1;
+          syncSetupInputs();
           saveTrip();
           render();
         } catch {
@@ -831,6 +1049,7 @@
       if (!previousTrip) return;
       trip = previousTrip;
       previousTrip = null;
+      syncSetupInputs();
       saveTrip();
       document.getElementById("status-text").textContent = "Reverted last change.";
       render();
@@ -840,11 +1059,13 @@
       previousTrip = structuredClone(trip);
       trip = structuredClone(DEFAULT_TRIP);
       activeDay = 1;
+      syncSetupInputs();
       saveTrip();
       document.getElementById("status-text").textContent = "Demo trip restored.";
       render();
     };
 
+    syncSetupInputs();
     render();
   </script>
 </body>
