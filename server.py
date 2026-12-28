@@ -1,7 +1,5 @@
-import json
 import os
-import re
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List
 
 import httpx
 from fastapi import FastAPI, HTTPException
@@ -10,9 +8,7 @@ from pydantic import BaseModel
 
 app = FastAPI(title="Wander Itinerary API")
 
-# In Render env vars, set ALLOWED_ORIGINS="https://adri-mon.github.io"
-# (root origin only — no trailing slash, no /repo-name)
-raw_origins = os.getenv("ALLOWED_ORIGINS", "http://localhost:5173")
+raw_origins = os.getenv("ALLOWED_ORIGINS", "https://adri-mon.github.io")
 allowed_origins = [o.strip().rstrip("/") for o in raw_origins.split(",") if o.strip()]
 
 app.add_middleware(
@@ -24,32 +20,38 @@ app.add_middleware(
 )
 
 OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY", "").strip()
-OPENROUTER_MODEL = os.getenv("OPENROUTER_MODEL", "baidu/ernie-5.5-flash-preview:free")
-OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
+DECIDER_URL = "https://openrouter.ai/api/v1/decisions"
+DECIDER_MODEL = "perplexity/pplx-decider-v1.3:free"
 
 
 class ModifyTripRequest(BaseModel):
     instruction: str
     currentTrip: Dict[str, Any]
+    activeDay: int = 1
 
 
-def extract_json_object(raw: str) -> Dict[str, Any]:
-    cleaned = raw.strip()
-    cleaned = re.sub(r"^```(?:json)?\s*", "", cleaned, flags=re.IGNORECASE)
-    cleaned = re.sub(r"```\s*$", "", cleaned).strip()
-    try:
-        return json.loads(cleaned)
-    except json.JSONDecodeError:
-        start = cleaned.find("{")
-        end = cleaned.rfind("}")
-        if start == -1 or end == -1 or end <= start:
-            raise ValueError("Model did not return valid JSON.")
-        return json.loads(cleaned[start : end + 1])
-
-
-@app.get("/health")
-async def health() -> Dict[str, str]:
-    return {"status": "ok"}
+async def ask_decider(state: List[Any], questions: Dict[str, Any]) -> Dict[str, Any]:
+    async with httpx.AsyncClient(timeout=30.0) as client:
+        resp = await client.post(
+            DECIDER_URL,
+            headers={
+                "Authorization": f"Bearer {OPENROUTER_API_KEY}",
+                "Content-Type": "application/json",
+                "HTTP-Referer": "https://adri-mon.github.io",
+                "X-OpenRouter-Title": "Wander Itinerary Planner",
+            },
+            json={
+                "model": DECIDER_MODEL,
+                "state": state,
+                "questions": questions,
+            },
+        )
+    if resp.status_code != 200:
+        raise HTTPException(
+            status_code=502,
+            detail=f"OpenRouter decisions error ({resp.status_code}): {resp.text[:200]}",
+        )
+    return resp.json()["answers"]
 
 
 @app.post("/api/modify-trip")
@@ -57,67 +59,92 @@ async def modify_trip(payload: ModifyTripRequest) -> Dict[str, Any]:
     if not OPENROUTER_API_KEY:
         raise HTTPException(status_code=500, detail="OPENROUTER_API_KEY is not configured.")
 
-    system_prompt = """You edit an existing travel itinerary JSON based on the user's request.
-Return ONLY one JSON object with this exact shape:
-{
-  "assistantNote": "short 1-sentence summary of changes",
-  "trip": { ...full updated Trip object... }
-}
-Rules:
-- Keep unchanged days and stops intact; reuse existing stop "id" values when a stop stays.
-- Every stop must have numeric "lat", "lng", and "category" in ["stay","food","sight","transit"].
-- Do not output markdown fences or extra commentary."""
+    trip = payload.currentTrip
+    days = trip.get("days", [])
+    day_obj = next((d for d in days if d.get("day") == payload.activeDay), None)
+    if not day_obj:
+        raise HTTPException(status_code=400, detail=f"Day {payload.activeDay} not found.")
 
-    async with httpx.AsyncClient(timeout=45.0) as client:
-        resp = await client.post(
-            OPENROUTER_URL,
-            headers={
-                "Authorization": f"Bearer {OPENROUTER_API_KEY}",
-                "Content-Type": "application/json",
-                "X-Title": "Wander Itinerary Planner",
-            },
-            json={
-                "model": OPENROUTER_MODEL,
-                "temperature": 0.3,
-                "response_format": {"type": "json_object"},
-                "messages": [
-                    {"role": "system", "content": system_prompt},
-                    {
-                        "role": "user",
-                        "content": json.dumps(
-                            {
-                                "instruction": payload.instruction,
-                                "currentTrip": payload.currentTrip,
-                            }
-                        ),
-                    },
-                ],
-            },
-        )
+    stops = day_obj.get("stops", [])
 
-    if resp.status_code != 200:
-        raise HTTPException(
-            status_code=502,
-            detail=f"OpenRouter error ({resp.status_code}): {resp.text[:200]}",
-        )
-
-    data = resp.json()
-    content: Optional[str] = (
-        data.get("choices", [{}])[0].get("message", {}).get("content")
-    )
-    if not content:
-        raise HTTPException(status_code=502, detail="OpenRouter returned an empty response.")
-
-    try:
-        parsed = extract_json_object(content)
-    except ValueError as exc:
-        raise HTTPException(status_code=502, detail=str(exc)) from exc
-
-    raw_trip = parsed.get("trip", parsed)
-    if not isinstance(raw_trip, dict) or not isinstance(raw_trip.get("days"), list):
-        raise HTTPException(status_code=502, detail="Updated trip is missing a valid days list.")
-
-    return {
-        "assistantNote": parsed.get("assistantNote", "Itinerary updated."),
-        "trip": raw_trip,
+    # Build a dynamic choice map of existing stops for this day
+    stop_criteria = {
+        s["id"]: f"{s['name']} ({s.get('category', 'sight')})"
+        for s in stops
+        if "id" in s and "name" in s
     }
+    stop_criteria["none"] = "None of the existing stops match"
+
+    # Step 1: Let pplx-decider classify the edit intent and target
+    answers = await ask_decider(
+        state=[
+            f"Active day: Day {payload.activeDay}",
+            f"Current stops: {[s['name'] for s in stops]}",
+            f"User edit request: {payload.instruction}",
+        ],
+        questions={
+            "action": {
+                "type": "choice",
+                "instructions": "What edit action is the user asking for?",
+                "criteria": {
+                    "remove_stop": "Delete or skip an existing stop",
+                    "move_earlier": "Move a stop earlier in the day",
+                    "move_later": "Move a stop later in the day",
+                    "add_category": "Add a new stop (food, stay, sight, or transit)",
+                    "unclear": "Request is unrelated or too vague to edit",
+                },
+            },
+            "target_stop": {
+                "type": "choice",
+                "instructions": "Which existing stop is the user referring to?",
+                "criteria": stop_criteria,
+            },
+            "new_category": {
+                "type": "choice",
+                "instructions": "If adding a stop, what category is it?",
+                "criteria": {
+                    "stay": "Hotel, hostel, or accommodation",
+                    "food": "Restaurant, cafe, or street food",
+                    "sight": "Attraction, landmark, park, or museum",
+                    "transit": "Station, airport, or transport hub",
+                },
+            },
+            "is_valid_edit": {
+                "type": "noul",
+                "instructions": "Is this a clear request to modify the travel itinerary?",
+                "criteria": {
+                    "true": "Yes, a concrete itinerary change is requested",
+                    "false": "No, it is chat, off-topic, or ambiguous",
+                },
+            },
+        },
+    )
+
+    # Step 2: Deterministic trip mutation based on probabilities
+    if answers["is_valid_edit"]["noul"] < 0.5 or answers["action"]["choice"] == "unclear":
+        return {
+            "assistantNote": "I couldn't tell which change to make. Try 'remove Victoria Memorial' or 'move Prinsep Ghat earlier'.",
+            "trip": trip,
+        }
+
+    action = answers["action"]["choice"]
+    target_id = answers["target_stop"]["choice"]
+    note = "Updated itinerary."
+
+    if action == "remove_stop" and target_id != "none":
+        day_obj["stops"] = [s for s in stops if s["id"] != target_id]
+        note = "Removed the selected stop from your day."
+
+    elif action in ("move_earlier", "move_later") and target_id != "none":
+        idx = next((i for i, s in enumerate(stops) if s["id"] == target_id), None)
+        if idx is not None:
+            new_idx = max(0, idx - 1) if action == "move_earlier" else min(len(stops) - 1, idx + 1)
+            stops.insert(new_idx, stops.pop(idx))
+            day_obj["stops"] = stops
+            note = f"Moved {stops[new_idx]['name']} {'earlier' if action == 'move_earlier' else 'later'}."
+
+    elif action == "add_category":
+        cat = answers["new_category"]["choice"]
+        note = f"Detected request to add a '{cat}' stop. Hook a geocoder (like Geoapify/Nominatim) to fetch a real place nearby."
+
+    return {"assistantNote": note, "trip": trip}
