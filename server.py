@@ -21,7 +21,7 @@ app.add_middleware(
 )
 
 OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY", "").strip()
-OPENROUTER_MODEL = os.getenv("OPENROUTER_MODEL", "openrouter/free")
+OPENROUTER_MODEL = os.getenv("OPENROUTER_MODEL", "openrouter/free").strip() or "openrouter/free"
 OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
 
 
@@ -45,6 +45,13 @@ async def call_openrouter(messages: List[Dict[str, Any]]) -> Dict[str, Any]:
     if not OPENROUTER_API_KEY:
         raise HTTPException(status_code=500, detail="OPENROUTER_API_KEY is not configured.")
 
+    payload: Dict[str, Any] = {
+        "model": OPENROUTER_MODEL,
+        "messages": messages,
+    }
+    if "intellect" in OPENROUTER_MODEL.lower():
+        payload["reasoning"] = {"enabled": True}
+
     async with httpx.AsyncClient(timeout=60.0) as client:
         resp = await client.post(
             OPENROUTER_URL,
@@ -54,19 +61,24 @@ async def call_openrouter(messages: List[Dict[str, Any]]) -> Dict[str, Any]:
                 "HTTP-Referer": allowed_origins[0] if allowed_origins else "https://adri-mon.github.io",
                 "X-OpenRouter-Title": "WanderAI",
             },
-            json={
-                "model": OPENROUTER_MODEL,
-                "messages": messages,
-                "reasoning": {"enabled": True},
-            },
+            json=payload,
         )
+
     if resp.status_code != 200:
-        raise HTTPException(status_code=502, detail=f"OpenRouter error ({resp.status_code}): {resp.text[:240]}")
-    return resp.json()["choices"][0]["message"]
+        raise HTTPException(
+            status_code=502,
+            detail=f"OpenRouter error ({resp.status_code}): {resp.text[:240]}",
+        )
+
+    data = resp.json()
+    choices = data.get("choices") or []
+    if not choices:
+        raise HTTPException(status_code=502, detail="OpenRouter returned no choices.")
+    return choices[0].get("message") or {}
 
 
 async def geocode_destination(destination: str) -> List[Dict[str, Any]]:
-    async with httpx.AsyncClient(timeout=15.0) as client:
+    async with httpx.AsyncClient(timeout=12.0) as client:
         resp = await client.get(
             "https://nominatim.openstreetmap.org/search",
             params={"q": destination, "format": "json", "limit": 5},
@@ -74,15 +86,17 @@ async def geocode_destination(destination: str) -> List[Dict[str, Any]]:
         )
     if resp.status_code != 200:
         return []
-    return [
-        {
-            "name": item.get("display_name", "").split(",")[0].strip() or destination,
-            "lat": float(item["lat"]),
-            "lng": float(item["lon"]),
-        }
-        for item in resp.json()
-        if item.get("lat") and item.get("lon")
-    ]
+    stops: List[Dict[str, Any]] = []
+    for item in resp.json():
+        if item.get("lat") and item.get("lon"):
+            stops.append(
+                {
+                    "name": item.get("display_name", "").split(",")[0].strip() or destination,
+                    "lat": float(item["lat"]),
+                    "lng": float(item["lon"]),
+                }
+            )
+    return stops
 
 
 @app.get("/health")
@@ -101,26 +115,24 @@ async def plan_itinerary(req: PlanRequest) -> Dict[str, Any]:
     )
     user_msg = {"role": "user", "content": prompt}
 
-    msg1 = await call_openrouter([user_msg])
-    assistant_msg_1 = {
+    msg = await call_openrouter([user_msg])
+    assistant_msg: Dict[str, Any] = {
         "role": "assistant",
-        "content": msg1.get("content"),
-        "reasoning_details": msg1.get("reasoning_details"),
+        "content": msg.get("content") or "",
     }
-    verify_user_msg = {"role": "user", "content": "Are you sure? Double-check timings, pacing, and route order."}
+    if msg.get("reasoning_details") is not None:
+        assistant_msg["reasoning_details"] = msg.get("reasoning_details")
 
-    msg2 = await call_openrouter([user_msg, assistant_msg_1, verify_user_msg])
-    assistant_msg_2 = {
-        "role": "assistant",
-        "content": msg2.get("content"),
-        "reasoning_details": msg2.get("reasoning_details"),
-    }
+    stops: List[Dict[str, Any]] = []
+    try:
+        stops = await geocode_destination(req.destination)
+    except Exception:
+        stops = []
 
-    stops = await geocode_destination(req.destination)
     return {
-        "itinerary": msg2.get("content") or msg1.get("content") or "",
+        "itinerary": assistant_msg["content"],
         "stops": stops,
-        "messages": [user_msg, assistant_msg_1, verify_user_msg, assistant_msg_2],
+        "messages": [user_msg, assistant_msg],
     }
 
 
@@ -129,12 +141,15 @@ async def refine_itinerary(req: RefineRequest) -> Dict[str, Any]:
     user_msg = {"role": "user", "content": req.instruction}
     conversation = list(req.messages) + [user_msg]
     msg = await call_openrouter(conversation)
-    assistant_msg = {
+
+    assistant_msg: Dict[str, Any] = {
         "role": "assistant",
-        "content": msg.get("content"),
-        "reasoning_details": msg.get("reasoning_details"),
+        "content": msg.get("content") or "",
     }
+    if msg.get("reasoning_details") is not None:
+        assistant_msg["reasoning_details"] = msg.get("reasoning_details")
+
     return {
-        "itinerary": msg.get("content") or "",
+        "itinerary": assistant_msg["content"],
         "messages": conversation + [assistant_msg],
     }
