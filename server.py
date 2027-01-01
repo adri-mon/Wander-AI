@@ -21,7 +21,10 @@ app.add_middleware(
 )
 
 OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY", "").strip()
-OPENROUTER_MODEL = os.getenv("OPENROUTER_MODEL", "nvidia/nemotron-3-ultra-550b-a55b:free").strip() or "nvidia/nemotron-3-ultra-550b-a55b:free"
+OPENROUTER_MODEL = (
+    os.getenv("OPENROUTER_MODEL", "nvidia/nemotron-3-ultra-550b-a55b:free").strip()
+    or "nvidia/nemotron-3-ultra-550b-a55b:free"
+)
 OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
 
 
@@ -45,14 +48,15 @@ async def call_openrouter(messages: List[Dict[str, Any]]) -> Dict[str, Any]:
     if not OPENROUTER_API_KEY:
         raise HTTPException(status_code=500, detail="OPENROUTER_API_KEY is not configured.")
 
+    model_lower = OPENROUTER_MODEL.lower()
     payload: Dict[str, Any] = {
         "model": OPENROUTER_MODEL,
         "messages": messages,
     }
-    if "intellect" in OPENROUTER_MODEL.lower():
+    if "intellect" in model_lower or "nemotron-3-ultra" in model_lower:
         payload["reasoning"] = {"enabled": True}
 
-    async with httpx.AsyncClient(timeout=60.0) as client:
+    async with httpx.AsyncClient(timeout=120.0) as client:
         resp = await client.post(
             OPENROUTER_URL,
             headers={
