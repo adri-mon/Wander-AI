@@ -1,4 +1,4 @@
-name: Deploy static site to GitHub Pages
+name: Deploy WanderAI to GitHub Pages
 
 on:
   push:
