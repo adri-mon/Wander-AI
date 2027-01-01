@@ -3,1292 +3,168 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>WANDER AI — Plan the Perfect Route</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link
-    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
-    rel="stylesheet"
-  />
-  <link
-    rel="stylesheet"
-    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-    crossorigin=""
-  />
-  <style>
-    :root {
-      --bg: #f4f5fb;
-      --hero-bg: #eef0fb;
-      --surface: #ffffff;
-      --surface-subtle: #f8fafc;
-      --border: #e2e5f0;
-      --text: #0b1021;
-      --muted: #525d73;
-      --accent: #4f3df5;
-      --accent-hover: #3f2ee0;
-      --accent-soft: #efedfe;
-      --danger: #dc2626;
-      --danger-soft: #fef2f2;
-      --radius: 14px;
-      --radius-sm: 10px;
-      --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.05);
-      --shadow-md: 0 10px 28px rgba(15, 23, 42, 0.08);
-    }
+  <title>WanderAI - Route Planner</title>
 
-    [data-theme="dark"] {
-      --bg: #0b1020;
-      --hero-bg: #11172d;
-      --surface: #141c33;
-      --surface-subtle: #1b2542;
-      --border: #273357;
-      --text: #f1f5f9;
-      --muted: #94a3b8;
-      --accent: #6c5ce7;
-      --accent-hover: #5b4bd6;
-      --accent-soft: rgba(108, 92, 231, 0.2);
-      --danger: #f87171;
-      --danger-soft: rgba(248, 113, 113, 0.14);
-    }
-
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: "Inter", system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      -webkit-font-smoothing: antialiased;
-    }
-
-    .topbar {
-      position: sticky;
-      top: 0;
-      z-index: 50;
-      background: var(--surface);
-      border-bottom: 1px solid var(--border);
-    }
-    .topbar-inner {
-      max-width: 1360px;
-      margin: 0 auto;
-      padding: 12px 24px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      flex-wrap: wrap;
-    }
-    .nav-brand {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      font-weight: 700;
-      font-size: 0.98rem;
-      color: var(--accent);
-      text-decoration: none;
-    }
-    .nav-right {
-      display: flex;
-      align-items: center;
-      gap: 16px;
-      flex-wrap: wrap;
-      font-size: 0.85rem;
-    }
-    .nav-link {
-      background: none;
-      border: none;
-      padding: 4px 2px;
-      color: var(--muted);
-      font-weight: 500;
-      cursor: pointer;
-    }
-    .nav-link:hover, .nav-link.active { color: var(--text); font-weight: 600; }
-    .nav-divider { width: 1px; height: 18px; background: var(--border); }
-    .user-chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      color: var(--text);
-      font-weight: 500;
-    }
-    .avatar {
-      width: 26px;
-      height: 26px;
-      border-radius: 50%;
-      border: 1px solid var(--border);
-      background: var(--surface-subtle);
-      display: grid;
-      place-items: center;
-      font-size: 0.72rem;
-      font-weight: 700;
-      color: var(--muted);
-    }
-
-    /* Hero */
-    .hero {
-      background: var(--hero-bg);
-      border-bottom: 1px solid var(--border);
-      padding: 38px 20px 32px;
-    }
-    .hero-inner {
-      max-width: 1020px;
-      margin: 0 auto;
-      text-align: center;
-    }
-    .hero h1 {
-      margin: 0;
-      font-size: clamp(2rem, 4vw, 2.85rem);
-      font-weight: 800;
-      letter-spacing: -0.03em;
-    }
-    .hero p {
-      margin: 10px auto 22px;
-      max-width: 620px;
-      color: var(--muted);
-      font-size: 0.96rem;
-    }
-
-    .route-bar {
-      display: grid;
-      grid-template-columns: 1fr auto 1.45fr auto;
-      gap: 10px;
-      align-items: stretch;
-    }
-    @media (max-width: 820px) {
-      .route-bar { grid-template-columns: 1fr; }
-      .route-arrow { display: none; }
-    }
-
-    .input-box {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 10px 14px;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      box-shadow: var(--shadow-sm);
-      text-align: left;
-    }
-    .input-box:focus-within {
-      border-color: var(--accent);
-      box-shadow: 0 0 0 3px var(--accent-soft);
-    }
-    .input-icon { color: var(--accent); font-size: 1rem; flex-shrink: 0; }
-    .input-stack { display: flex; flex-direction: column; flex: 1; min-width: 0; }
-    .input-stack label {
-      font-size: 0.65rem;
-      font-weight: 700;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      color: var(--muted);
-    }
-    .input-stack input {
-      border: none;
-      background: transparent;
-      padding: 2px 0 0;
-      font-size: 0.9rem;
-      color: var(--text);
-      outline: none;
-      width: 100%;
-    }
-    .route-arrow { display: grid; place-items: center; color: var(--muted); font-size: 1.1rem; padding: 0 2px; }
-    .cta-btn {
-      background: var(--accent);
-      color: #fff;
-      border: none;
-      border-radius: var(--radius);
-      padding: 0 26px;
-      min-height: 58px;
-      font-weight: 700;
-      font-size: 0.95rem;
-      cursor: pointer;
-      box-shadow: var(--shadow-sm);
-    }
-    .cta-btn:hover:not(:disabled) { background: var(--accent-hover); }
-    .cta-btn:disabled { opacity: 0.55; cursor: not-allowed; }
-
-    .meta-pills {
-      margin-top: 16px;
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 8px;
-    }
-    .pill-ctrl {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 999px;
-      padding: 7px 14px;
-      font-size: 0.82rem;
-      font-weight: 500;
-      box-shadow: var(--shadow-sm);
-    }
-    .pill-ctrl button.mini {
-      border: none;
-      background: var(--surface-subtle);
-      color: var(--text);
-      border-radius: 50%;
-      width: 20px;
-      height: 20px;
-      font-size: 0.82rem;
-      line-height: 1;
-      cursor: pointer;
-      padding: 0;
-    }
-    .pill-ctrl select, .pill-ctrl input {
-      border: none;
-      background: transparent;
-      color: var(--text);
-      font-size: 0.82rem;
-      font-weight: 600;
-      outline: none;
-      padding: 0;
-    }
-    .pill-ctrl input.budget-num { width: 82px; }
-    .pill-toggle {
-      cursor: pointer;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--accent);
-      font-weight: 600;
-      border-radius: 999px;
-      padding: 7px 14px;
-      font-size: 0.82rem;
-    }
-
-    .notes-panel {
-      max-width: 780px;
-      margin: 12px auto 0;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 12px 14px;
-      text-align: left;
-      display: none;
-    }
-    .notes-panel.open { display: block; }
-    .chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
-    .chip {
-      border: 1px solid var(--border);
-      background: var(--surface-subtle);
-      color: var(--text);
-      border-radius: 999px;
-      padding: 4px 11px;
-      font-size: 0.76rem;
-      cursor: pointer;
-    }
-    .chip.active {
-      background: var(--accent-soft);
-      border-color: var(--accent);
-      color: var(--accent);
-      font-weight: 600;
-    }
-    .notes-panel textarea {
-      width: 100%;
-      min-height: 56px;
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      padding: 8px 10px;
-      font-family: inherit;
-      font-size: 0.85rem;
-      background: var(--surface-subtle);
-      color: var(--text);
-      resize: vertical;
-    }
-
-    /* Slide-down Drawers for My Trips & Saved Places */
-    .top-drawer {
-      display: none;
-      max-width: 1360px;
-      margin: 12px auto 0;
-      padding: 0 24px;
-    }
-    .top-drawer.open { display: block; }
-    .drawer-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 14px 16px;
-      box-shadow: var(--shadow-sm);
-    }
-    .drawer-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 10px;
-    }
-    .drawer-head h3 { margin: 0; font-size: 0.95rem; }
-    .drawer-list { display: flex; flex-wrap: wrap; gap: 8px; }
-    .saved-item {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      background: var(--surface-subtle);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 7px 11px;
-      font-size: 0.82rem;
-    }
-
-    /* Main Workspace */
-    .workspace {
-      max-width: 1360px;
-      margin: 0 auto;
-      padding: 18px 24px 36px;
-    }
-    .toolbar {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 12px;
-      margin-bottom: 12px;
-      box-shadow: var(--shadow-sm);
-    }
-    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    .grow { flex: 1; min-width: 220px; }
-    input.ctrl, select.ctrl {
-      border: 1px solid var(--border);
-      background: var(--surface-subtle);
-      color: var(--text);
-      border-radius: var(--radius-sm);
-      padding: 8px 11px;
-      font-size: 0.86rem;
-      outline: none;
-    }
-    button.btn {
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--text);
-      border-radius: var(--radius-sm);
-      padding: 8px 13px;
-      font-size: 0.84rem;
-      font-weight: 500;
-      cursor: pointer;
-    }
-    button.btn.primary {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #fff;
-      font-weight: 600;
-    }
-    button.btn:disabled { opacity: 0.5; cursor: not-allowed; }
-    .status { margin: 7px 2px 0; font-size: 0.8rem; color: var(--muted); }
-    .manual-drawer { display: none; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border); }
-    .manual-drawer.open { display: block; }
-
-    .tabs { display: flex; gap: 8px; overflow-x: auto; padding: 4px 0 12px; align-items: center; }
-    .tabs button {
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--text);
-      border-radius: 999px;
-      padding: 7px 14px;
-      font-size: 0.84rem;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-    .tabs button.active { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
-
-    .layout { display: grid; grid-template-columns: 1fr; gap: 16px; align-items: start; }
-    @media (min-width: 960px) {
-      .layout { grid-template-columns: 5fr 7fr; }
-      .map-card { position: sticky; top: 76px; }
-    }
-
-    .day-stats { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
-    .stat-chip {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 999px;
-      padding: 4px 11px;
-      font-size: 0.78rem;
-      color: var(--muted);
-    }
-    .stat-chip strong { color: var(--text); }
-
-    .day-group {
-      margin-bottom: 16px;
-    }
-    .day-group-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin: 4px 2px 8px;
-      font-size: 0.9rem;
-      font-weight: 700;
-      color: var(--text);
-    }
-    .day-group-meta {
-      font-size: 0.76rem;
-      font-weight: 500;
-      color: var(--muted);
-    }
-
-    .stops { display: flex; flex-direction: column; gap: 10px; }
-    .stop-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 13px 15px;
-      display: flex;
-      justify-content: space-between;
-      gap: 10px;
-      box-shadow: var(--shadow-sm);
-    }
-    .stop-title { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 0.95rem; flex-wrap: wrap; }
-    .badge {
-      width: 24px; height: 24px; border-radius: 50%;
-      background: var(--accent); color: #fff; font-size: 0.75rem; font-weight: 700;
-      display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
-    }
-    .time-pill {
-      font-size: 0.74rem; font-weight: 600; padding: 2px 8px; border-radius: 6px;
-      background: var(--accent-soft); color: var(--accent); white-space: nowrap;
-    }
-    .meta { margin: 6px 0 0 32px; font-size: 0.8rem; color: var(--muted); display: flex; flex-wrap: wrap; gap: 8px; text-transform: capitalize; }
-    .notes { margin: 6px 0 0 32px; font-size: 0.82rem; color: var(--muted); }
-    .actions { display: flex; flex-direction: column; gap: 4px; flex-shrink: 0; }
-    .actions button {
-      border: 1px solid var(--border); background: var(--surface); color: var(--text);
-      border-radius: 7px; padding: 3px 8px; font-size: 0.76rem; cursor: pointer;
-    }
-    .actions button.del { color: var(--danger); }
-    .actions button.star-active { color: #d97706; border-color: #f59e0b; }
-
-    .empty-state {
-      background: var(--surface);
-      border: 1px dashed var(--border);
-      border-radius: var(--radius);
-      padding: 28px 18px;
-      text-align: center;
-      color: var(--muted);
-      font-size: 0.9rem;
-    }
-    .empty-state strong { color: var(--text); display: block; margin-bottom: 4px; }
-
-    .map-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 8px;
-      height: calc(100vh - 102px);
-      min-height: 440px;
-      box-shadow: var(--shadow-sm);
-    }
-    #map { width: 100%; height: 100%; border-radius: 10px; }
-
-    @media print {
-      .topbar, .hero, .top-drawer, .toolbar, .actions, .tabs button.add-day-btn { display: none !important; }
-      body { background: #fff; color: #000; }
-      .layout { grid-template-columns: 1fr; }
-      .map-card { position: static; height: 320px; min-height: 320px; }
-    }
-  </style>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="./style.css" />
 </head>
-<body>
-  <header class="topbar">
-    <div class="topbar-inner">
-      <a class="nav-brand" href="#">✦ Your personalised Travel Itinerary Planner</a>
-      <div class="nav-right">
-        <button type="button" class="nav-link" id="nav-trips">My Trips</button>
-        <button type="button" class="nav-link" id="nav-saved">Saved Places</button>
-        <span class="nav-divider"></span>
-        <div class="user-chip">
-          <span class="avatar">AM</span>
-          <span>Adrish Mondal</span>
+<body class="bg-gray-50 font-sans text-gray-800 min-h-screen flex flex-col">
+
+  <!-- Navbar -->
+  <nav class="bg-white shadow-sm sticky top-0 z-50">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex justify-between items-center h-16">
+        <div class="flex items-center space-x-2">
+          <i data-lucide="sparkles" class="text-indigo-600 w-6 h-6"></i>
+          <span class="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-indigo-600 to-purple-600">
+            Your personalised Travel Itinerary Planner
+          </span>
         </div>
-        <button type="button" class="nav-link" id="theme-btn">Theme</button>
-        <button type="button" class="nav-link" id="export-btn">Export</button>
-        <button type="button" class="nav-link" id="import-btn">Import</button>
-        <input type="file" id="import-file" accept=".json,application/json" style="display:none;" />
-        <button type="button" class="nav-link" onclick="window.print()">PDF</button>
+        <div class="hidden md:flex items-center space-x-6 text-sm font-medium text-gray-600">
+          <button type="button" id="navTripsBtn" class="hover:text-indigo-600 transition">My Trips</button>
+          <button type="button" id="navSavedBtn" class="hover:text-indigo-600 transition">Saved Places</button>
+          <div class="flex items-center space-x-2 border-l pl-6 border-gray-200">
+            <i data-lucide="user-circle" class="text-gray-400 w-7 h-7"></i>
+            <span class="font-semibold text-gray-700">Adrish Mondal</span>
+          </div>
+        </div>
       </div>
     </div>
-  </header>
+  </nav>
 
-  <section class="hero">
-    <div class="hero-inner">
-      <h1>Plan the Perfect Route</h1>
-      <p>Enter your starting point and destination. Our AI will optimize the drive and schedule the stops.</p>
+  <!-- Hero Search Section -->
+  <div class="bg-gradient-to-b from-indigo-50 to-white pt-10 pb-8 px-4 sm:px-6 lg:px-8 border-b border-gray-200">
+    <div class="max-w-5xl mx-auto text-center">
+      <h1 class="text-3xl md:text-5xl font-extrabold text-gray-900 tracking-tight mb-3">
+        Plan the Perfect Route
+      </h1>
+      <p class="text-lg text-gray-600 mb-6">
+        Enter your starting point and destination. Our AI will optimize the drive and schedule the stops.
+      </p>
 
-      <form class="route-bar" id="route-form">
-        <div class="input-box">
-          <span class="input-icon">📍</span>
-          <div class="input-stack">
-            <label for="inp-origin">Starting From</label>
-            <input id="inp-origin" type="text" placeholder="Enter origin city" required />
+      <form id="searchForm" class="w-full max-w-4xl mx-auto space-y-4">
+        <div class="flex flex-col md:flex-row gap-3 relative z-20">
+          <div class="flex-1 shadow-md rounded-xl bg-white flex items-center p-2 border border-gray-200 focus-within:ring-2 focus-within:ring-indigo-200">
+            <div class="pl-3 pr-2 text-indigo-500"><i data-lucide="map-pin" class="w-5 h-5"></i></div>
+            <div class="w-full">
+              <label for="origin" class="block text-xs font-semibold text-gray-400 uppercase tracking-wider -mb-1 px-1">Starting From</label>
+              <input type="text" id="origin" placeholder="Enter origin" class="w-full bg-transparent border-none text-gray-700 focus:outline-none py-1 text-base font-medium px-1" required />
+            </div>
+          </div>
+
+          <div class="hidden md:flex items-center justify-center text-gray-300">
+            <i data-lucide="arrow-right" class="w-6 h-6"></i>
+          </div>
+
+          <div class="flex-[2] shadow-md rounded-xl bg-white flex items-center p-2 border border-gray-200 focus-within:ring-2 focus-within:ring-indigo-200">
+            <div class="pl-3 pr-2 text-indigo-500"><i data-lucide="sparkles" class="w-5 h-5"></i></div>
+            <div class="w-full">
+              <label for="destination" class="block text-xs font-semibold text-gray-400 uppercase tracking-wider -mb-1 px-1">Destination &amp; Vibe</label>
+              <input type="text" id="destination" placeholder="Enter destination & vibe..." class="w-full bg-transparent border-none text-gray-700 focus:outline-none py-1 text-base font-medium px-1" required />
+            </div>
+          </div>
+
+          <button type="submit" id="generateBtn" class="bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl px-6 py-3 font-semibold transition flex items-center justify-center shadow-md md:w-32">
+            <span id="btnText">Route It</span>
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
+          <div class="flex items-center space-x-2 bg-white px-4 py-2 rounded-full border border-gray-200 shadow-sm text-sm">
+            <i data-lucide="calendar" class="w-4 h-4 text-gray-400"></i>
+            <input type="number" id="days" min="1" max="30" placeholder="Days" class="w-12 bg-transparent focus:outline-none text-gray-700 font-bold text-center" />
+            <span class="text-gray-500 font-medium">Days</span>
+          </div>
+          <div class="flex items-center space-x-2 bg-white px-4 py-2 rounded-full border border-gray-200 shadow-sm text-sm">
+            <i data-lucide="users" class="w-4 h-4 text-gray-400"></i>
+            <input type="number" id="pax" min="1" max="30" placeholder="Pax" class="w-12 bg-transparent focus:outline-none text-gray-700 font-bold text-center" />
+            <span class="text-gray-500 font-medium">Pax</span>
+          </div>
+          <div class="flex items-center space-x-2 bg-white px-4 py-2 rounded-full border border-gray-200 shadow-sm text-sm">
+            <i data-lucide="wallet" class="w-4 h-4 text-gray-400"></i>
+            <input type="number" id="budget" min="0" step="100" placeholder="Budget" class="w-20 bg-transparent focus:outline-none text-gray-700 font-bold text-center" />
+            <span class="text-gray-500 font-medium">INR</span>
+          </div>
+          <div class="flex items-center space-x-2 bg-white px-4 py-2 rounded-full border border-gray-200 shadow-sm text-sm relative group">
+            <i data-lucide="car" class="w-4 h-4 text-gray-400"></i>
+            <select id="transport" class="bg-transparent focus:outline-none text-gray-700 font-bold cursor-pointer pr-4">
+              <option value="Road Trip (Driving)" selected>Road Trip (Driving)</option>
+              <option value="Train Journey">Train Journey</option>
+              <option value="Flight + Cab">Flight + Cab</option>
+              <option value="Bus / Transit">Bus / Transit</option>
+            </select>
+            <i data-lucide="chevron-down" class="w-3 h-3 text-gray-400 absolute right-3 pointer-events-none"></i>
+          </div>
+          <div class="flex items-center space-x-2 bg-white px-4 py-2 rounded-full border border-gray-200 shadow-sm text-sm relative group">
+            <i data-lucide="gauge" class="w-4 h-4 text-gray-400"></i>
+            <select id="pace" class="bg-transparent focus:outline-none text-gray-700 font-bold cursor-pointer pr-4">
+              <option value="Relaxed (Slow)">Relaxed</option>
+              <option value="Balanced Pace" selected>Balanced Pace</option>
+              <option value="Packed & Action">Packed &amp; Action</option>
+            </select>
+            <i data-lucide="chevron-down" class="w-3 h-3 text-gray-400 absolute right-3 pointer-events-none"></i>
           </div>
         </div>
 
-        <div class="route-arrow">→</div>
+        <div class="max-w-4xl mx-auto">
+          <textarea id="comments" rows="2" placeholder="Comments / instructions to keep in mind before planning (e.g., veg food, no midday rush)..." class="w-full rounded-xl bg-white border border-gray-200 px-4 py-2.5 text-sm text-gray-700 shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-200"></textarea>
+        </div>
+      </form>
+    </div>
+  </div>
 
-        <div class="input-box">
-          <span class="input-icon">✦</span>
-          <div class="input-stack">
-            <label for="inp-destination">Destination &amp; Vibe</label>
-            <input id="inp-destination" type="text" placeholder="Enter destination & vibe..." required />
+  <!-- Drawers for My Trips & Saved Places -->
+  <div id="drawerPanel" class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 w-full hidden">
+    <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-4">
+      <div class="flex items-center justify-between mb-3">
+        <h2 id="drawerTitle" class="font-bold text-gray-900 text-sm uppercase tracking-wider"></h2>
+        <button type="button" id="closeDrawerBtn" class="text-xs text-gray-500 hover:text-gray-900">Close</button>
+      </div>
+      <div id="drawerBody" class="flex flex-wrap gap-2 text-sm"></div>
+    </div>
+  </div>
+
+  <!-- Main Content Area -->
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col lg:flex-row gap-8 w-full hidden" id="main-content">
+    <div class="w-full lg:w-2/3">
+      <div class="bg-indigo-50 border border-indigo-100 rounded-xl p-4 mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center space-x-3">
+          <div class="bg-indigo-100 p-2 rounded-lg"><i data-lucide="car" class="w-5 h-5 text-indigo-600"></i></div>
+          <div>
+            <p class="text-xs font-bold text-indigo-400 uppercase tracking-wide">Primary Route Setup</p>
+            <p class="font-medium text-gray-800 text-sm">
+              Trip from <span class="font-bold" id="ui-origin">--</span> to <span class="font-bold" id="ui-dest">--</span>
+            </p>
           </div>
         </div>
+        <div class="flex items-center gap-2">
+          <button type="button" id="exportBtn" class="px-3 py-1.5 rounded-lg bg-white border border-indigo-200 text-xs font-semibold text-indigo-700 hover:bg-indigo-100">Export JSON</button>
+          <button type="button" onclick="window.print()" class="px-3 py-1.5 rounded-lg bg-white border border-indigo-200 text-xs font-semibold text-indigo-700 hover:bg-indigo-100">Print / PDF</button>
+        </div>
+      </div>
 
-        <button type="submit" class="cta-btn" id="route-btn">Route It</button>
+      <!-- Follow-up Edit Bar (preserves OpenRouter reasoning_details) -->
+      <form id="refineForm" class="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 mb-4 flex flex-col sm:flex-row gap-2">
+        <input type="text" id="refineInput" placeholder="Ask OpenRouter to refine the itinerary (e.g., 'Move Day 1 museum to morning')..." class="flex-1 rounded-xl border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-200" />
+        <button type="submit" id="refineBtn" class="bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl px-4 py-2 text-sm font-semibold">Refine</button>
       </form>
 
-      <div class="meta-pills">
-        <div class="pill-ctrl">
-          <span>📅</span>
-          <button type="button" class="mini" id="days-dec">−</button>
-          <strong id="days-label">1 Day</strong>
-          <button type="button" class="mini" id="days-inc">+</button>
-          <input id="inp-days" type="hidden" value="1" />
+      <!-- Itinerary Timeline -->
+      <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+        <div class="relative" id="timelineContainer">
+          <div class="day-content space-y-0" id="itinerary-content"></div>
         </div>
-
-        <div class="pill-ctrl">
-          <span>👥</span>
-          <button type="button" class="mini" id="trav-dec">−</button>
-          <strong id="trav-label">1 Pax</strong>
-          <button type="button" class="mini" id="trav-inc">+</button>
-          <input id="inp-travellers" type="hidden" value="1" />
-        </div>
-
-        <div class="pill-ctrl">
-          <span>🚗</span>
-          <select id="inp-mode">
-            <option value="Road Trip (Driving)" selected>Road Trip (Driving)</option>
-            <option value="Train + Cab">Train + Cab</option>
-            <option value="Bus / SBSTC">Bus / SBSTC</option>
-            <option value="Bike / Micro-mobility">Bike / Micro-mobility</option>
-          </select>
-        </div>
-
-        <div class="pill-ctrl">
-          <span>⏱</span>
-          <select id="inp-pace">
-            <option value="relaxed">Relaxed Pace</option>
-            <option value="balanced" selected>Balanced Pace</option>
-            <option value="packed">Packed Pace</option>
-          </select>
-        </div>
-
-        <div class="pill-ctrl">
-          <span>₹</span>
-          <input id="inp-budget" class="budget-num" type="number" min="0" step="500" placeholder="Budget" title="Total Budget (INR)" />
-          <span id="budget-est-label" style="color:var(--muted);">est. 0</span>
-        </div>
-
-        <button type="button" class="pill-toggle" id="toggle-notes-btn">+ Comments &amp; Rules</button>
-      </div>
-
-      <div class="notes-panel" id="notes-panel">
-        <div class="chip-row" id="note-chips">
-          <button type="button" class="chip" data-note="Vegetarian food only">Veg only</button>
-          <button type="button" class="chip" data-note="Avoid long walks in afternoon heat">No afternoon heat</button>
-          <button type="button" class="chip" data-note="Senior citizen friendly">Senior-friendly</button>
-          <button type="button" class="chip" data-note="Prefer metro and transit hubs">Metro / Transit</button>
-          <button type="button" class="chip" data-note="Budget street food & cafes">Budget eats</button>
-        </div>
-        <textarea id="inp-comments" placeholder="Instructions to keep in mind before planning..."></textarea>
       </div>
     </div>
-  </section>
 
-  <!-- My Trips Drawer -->
-  <div class="top-drawer" id="trips-drawer">
-    <div class="drawer-card">
-      <div class="drawer-head">
-        <h3>My Saved Trips</h3>
-        <button type="button" class="btn" id="close-trips-btn" style="padding:4px 10px;font-size:0.78rem;">Close</button>
-      </div>
-      <div class="drawer-list" id="saved-trips-list"></div>
-    </div>
-  </div>
-
-  <!-- Saved Places Drawer -->
-  <div class="top-drawer" id="saved-drawer">
-    <div class="drawer-card">
-      <div class="drawer-head">
-        <h3>Saved Places (Star any stop to bookmark)</h3>
-        <button type="button" class="btn" id="close-saved-btn" style="padding:4px 10px;font-size:0.78rem;">Close</button>
-      </div>
-      <div class="drawer-list" id="saved-places-list"></div>
-    </div>
-  </div>
-
-  <main class="workspace">
-    <div class="toolbar">
-      <form id="ai-form">
-        <div class="row" style="margin-bottom:6px;">
-          <button type="button" class="chip" data-prompt="Move the last stop earlier">Move last earlier</button>
-          <button type="button" class="chip" data-prompt="Remove the last stop">Remove last</button>
-          <button type="button" class="chip" data-prompt="Add a food stop nearby">+ Food</button>
-          <button type="button" class="chip" data-prompt="Add a sightseeing stop nearby">+ Sight</button>
-          <button type="button" class="btn" id="toggle-manual-btn" style="margin-left:auto;padding:4px 10px;font-size:0.78rem;">+ Manual Stop</button>
-        </div>
-        <div class="row">
-          <input id="instruction-input" class="ctrl grow" type="text" placeholder="Refine active day with AI..." autocomplete="off" />
-          <button type="submit" class="btn primary" id="apply-btn">Apply AI Edit</button>
-          <button type="button" class="btn" id="undo-btn" style="display:none;">Undo</button>
-          <button type="button" class="btn" id="clear-btn">Clear Trip</button>
-        </div>
-        <p class="status" id="status-text">Enter your origin and destination above and click Route It.</p>
-      </form>
-
-      <form class="manual-drawer" id="manual-form">
-        <div class="row">
-          <input id="m-name" class="ctrl grow" type="text" placeholder="Stop name..." required />
-          <select id="m-cat" class="ctrl">
-            <option value="sight">Sight</option>
-            <option value="food">Food</option>
-            <option value="stay">Stay</option>
-            <option value="transit">Transit</option>
-          </select>
-          <input id="m-start" class="ctrl" type="time" value="10:00" />
-          <input id="m-end" class="ctrl" type="time" value="11:30" />
-          <input id="m-cost" class="ctrl" type="number" min="0" placeholder="₹" style="width:84px;" />
-          <button type="submit" class="btn primary">Add</button>
-        </div>
-      </form>
-    </div>
-
-    <div class="tabs" id="day-tabs"></div>
-
-    <!-- Day-by-Day Journey directly beside the Map -->
-    <div class="layout">
-      <section>
-        <div class="day-stats" id="day-stats"></div>
-        <div id="journey-container"></div>
-      </section>
-      <section class="map-card">
-        <div id="map"></div>
-      </section>
+    <div class="hidden lg:block w-1/3">
+      <div id="map" class="sticky top-24 bg-gray-100 rounded-2xl h-[calc(100vh-8rem)] border border-gray-200 overflow-hidden relative shadow-inner z-10"></div>
     </div>
   </main>
 
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-  <script>
-    const API_BASE_URL = "https://wander-ai-tkjf.onrender.com";
-    const STORAGE_KEY = "wander_ai_trip_v7";
-    const TRIPS_KEY = "wander_ai_saved_trips_v1";
-    const PLACES_KEY = "wander_ai_saved_places_v1";
-    const THEME_KEY = "wander_ai_theme";
-
-    function createEmptyTrip() {
-      return {
-        id: crypto.randomUUID ? crypto.randomUUID().slice(0, 8) : String(Date.now()),
-        title: "",
-        origin: "",
-        destination: "",
-        travellers: 1,
-        mode: "Road Trip (Driving)",
-        pace: "balanced",
-        totalBudget: "",
-        comments: "",
-        currency: "INR",
-        days: [{ day: 1, title: "Day 1", stops: [] }]
-      };
-    }
-
-    // Theme
-    const savedTheme = localStorage.getItem(THEME_KEY) || "light";
-    document.documentElement.setAttribute("data-theme", savedTheme);
-    document.getElementById("theme-btn").onclick = () => {
-      const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
-      document.documentElement.setAttribute("data-theme", next);
-      localStorage.setItem(THEME_KEY, next);
-    };
-
-    // Drawers
-    document.getElementById("toggle-notes-btn").onclick = () => {
-      document.getElementById("notes-panel").classList.toggle("open");
-    };
-    document.getElementById("toggle-manual-btn").onclick = () => {
-      document.getElementById("manual-form").classList.toggle("open");
-    };
-
-    const tripsDrawer = document.getElementById("trips-drawer");
-    const savedDrawer = document.getElementById("saved-drawer");
-    document.getElementById("nav-trips").onclick = () => {
-      savedDrawer.classList.remove("open");
-      tripsDrawer.classList.toggle("open");
-      document.getElementById("nav-trips").classList.toggle("active", tripsDrawer.classList.contains("open"));
-      document.getElementById("nav-saved").classList.remove("active");
-      renderSavedTrips();
-    };
-    document.getElementById("nav-saved").onclick = () => {
-      tripsDrawer.classList.remove("open");
-      savedDrawer.classList.toggle("open");
-      document.getElementById("nav-saved").classList.toggle("active", savedDrawer.classList.contains("open"));
-      document.getElementById("nav-trips").classList.remove("active");
-      renderSavedPlaces();
-    };
-    document.getElementById("close-trips-btn").onclick = () => {
-      tripsDrawer.classList.remove("open");
-      document.getElementById("nav-trips").classList.remove("active");
-    };
-    document.getElementById("close-saved-btn").onclick = () => {
-      savedDrawer.classList.remove("open");
-      document.getElementById("nav-saved").classList.remove("active");
-    };
-
-    function escapeHtml(str) {
-      return String(str ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-    }
-    function addMinutes(hhmm, mins) {
-      const [h, m] = String(hhmm || "09:00").split(":").map(Number);
-      if (!Number.isFinite(h) || !Number.isFinite(m)) return "10:00";
-      const total = (h * 60 + m + (Number(mins) || 60)) % (24 * 60);
-      return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
-    }
-    function formatTiming(stop) {
-      const start = stop.startTime || "Flexible";
-      const end = stop.endTime || (stop.startTime ? addMinutes(stop.startTime, stop.durationMins || 60) : "");
-      return end ? `${start} – ${end}` : start;
-    }
-    function haversineKm(lat1, lon1, lat2, lon2) {
-      const R = 6371, toRad = (d) => (d * Math.PI) / 180;
-      const a = Math.sin(toRad(lat2 - lat1) / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(toRad(lon2 - lon1) / 2) ** 2;
-      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-    }
-    function dayDistanceKm(stops) {
-      let total = 0;
-      for (let i = 1; i < stops.length; i++) {
-        const a = stops[i - 1], b = stops[i];
-        if ([a.lat, a.lng, b.lat, b.lng].every((v) => Number.isFinite(Number(v)))) {
-          total += haversineKm(Number(a.lat), Number(a.lng), Number(b.lat), Number(b.lng));
-        }
-      }
-      return total;
-    }
-
-    function loadTrip() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return createEmptyTrip();
-        const parsed = JSON.parse(raw);
-        return { ...createEmptyTrip(), ...parsed };
-      } catch {
-        return createEmptyTrip();
-      }
-    }
-    function loadList(key) {
-      try { return JSON.parse(localStorage.getItem(key) || "[]"); } catch { return []; }
-    }
-    function saveList(key, list) {
-      try { localStorage.setItem(key, JSON.stringify(list)); } catch {}
-    }
-
-    let trip = loadTrip();
-    let activeDay = trip.days[0]?.day || 1;
-    let viewAllDays = false;
-    let previousTrip = null;
-    let savedTrips = loadList(TRIPS_KEY);
-    let savedPlaces = loadList(PLACES_KEY);
-
-    const map = L.map("map").setView([20.5937, 78.9629], 5);
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      attribution: "&copy; OpenStreetMap contributors",
-      maxZoom: 19
-    }).addTo(map);
-    const layerGroup = L.layerGroup().addTo(map);
-
-    function saveTrip() {
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(trip)); } catch {}
-    }
-    function archiveCurrentTrip() {
-      if (!trip.origin && !trip.destination) return;
-      const idx = savedTrips.findIndex((t) => t.id === trip.id);
-      const copy = structuredClone(trip);
-      if (idx >= 0) savedTrips[idx] = copy;
-      else savedTrips.unshift(copy);
-      savedTrips = savedTrips.slice(0, 12);
-      saveList(TRIPS_KEY, savedTrips);
-    }
-
-    function setTravellers(n) {
-      const val = Math.max(1, Math.min(30, n));
-      document.getElementById("inp-travellers").value = val;
-      document.getElementById("trav-label").textContent = `${val} Pax`;
-    }
-    function setDays(n) {
-      const val = Math.max(1, Math.min(14, n));
-      document.getElementById("inp-days").value = val;
-      document.getElementById("days-label").textContent = `${val} ${val === 1 ? "Day" : "Days"}`;
-    }
-    function syncSetupInputs() {
-      document.getElementById("inp-origin").value = trip.origin || "";
-      document.getElementById("inp-destination").value = trip.destination || "";
-      setTravellers(trip.travellers || 1);
-      setDays(trip.days?.length || 1);
-      document.getElementById("inp-mode").value = trip.mode || "Road Trip (Driving)";
-      document.getElementById("inp-pace").value = trip.pace || "balanced";
-      document.getElementById("inp-budget").value = trip.totalBudget ?? "";
-      document.getElementById("inp-comments").value = trip.comments || "";
-    }
-
-    document.getElementById("trav-dec").onclick = () => setTravellers(Number(document.getElementById("inp-travellers").value) - 1);
-    document.getElementById("trav-inc").onclick = () => setTravellers(Number(document.getElementById("inp-travellers").value) + 1);
-    document.getElementById("days-dec").onclick = () => setDays(Number(document.getElementById("inp-days").value) - 1);
-    document.getElementById("days-inc").onclick = () => setDays(Number(document.getElementById("inp-days").value) + 1);
-
-    document.querySelectorAll("#note-chips .chip").forEach((btn) => {
-      btn.onclick = () => {
-        const note = btn.dataset.note, box = document.getElementById("inp-comments");
-        const active = btn.classList.toggle("active");
-        const parts = box.value.split(" • ").map((s) => s.trim()).filter(Boolean);
-        if (active && !parts.includes(note)) parts.push(note);
-        if (!active) { const idx = parts.indexOf(note); if (idx !== -1) parts.splice(idx, 1); }
-        box.value = parts.join(" • ");
-      };
-    });
-
-    document.querySelectorAll("[data-prompt]").forEach((btn) => {
-      btn.onclick = () => {
-        document.getElementById("instruction-input").value = btn.dataset.prompt;
-        document.getElementById("ai-form").requestSubmit();
-      };
-    });
-
-    function getCurrentDay() {
-      return trip.days.find((d) => d.day === activeDay) || trip.days[0];
-    }
-    function computeEstimatedCost() {
-      return trip.days.reduce((sum, d) => sum + (d.stops || []).reduce((ds, s) => ds + (Number(s.estimatedCost) || 0), 0), 0);
-    }
-    function isSavedPlace(name) {
-      return savedPlaces.some((p) => p.name.toLowerCase() === String(name).toLowerCase());
-    }
-
-    function renderSavedTrips() {
-      const el = document.getElementById("saved-trips-list");
-      el.innerHTML = "";
-      if (!savedTrips.length) {
-        el.innerHTML = `<span style="color:var(--muted);font-size:0.84rem;">No saved trips yet. Click "Route It" to plan and save a trip.</span>`;
-        return;
-      }
-      savedTrips.forEach((t) => {
-        const item = document.createElement("div");
-        item.className = "saved-item";
-        item.innerHTML = `
-          <span><strong>${escapeHtml(t.title || `${t.origin} → ${t.destination}`)}</strong> (${t.days?.length || 1}d)</span>
-          <button type="button" class="btn" style="padding:3px 8px;font-size:0.75rem;" data-load="1">Open</button>
-          <button type="button" class="btn" style="padding:3px 8px;font-size:0.75rem;color:var(--danger);" data-del="1">✕</button>
-        `;
-        item.querySelector("[data-load]").onclick = () => {
-          previousTrip = structuredClone(trip);
-          trip = structuredClone(t);
-          activeDay = trip.days[0]?.day || 1;
-          syncSetupInputs(); saveTrip(); render();
-          tripsDrawer.classList.remove("open");
-        };
-        item.querySelector("[data-del]").onclick = () => {
-          savedTrips = savedTrips.filter((x) => x.id !== t.id);
-          saveList(TRIPS_KEY, savedTrips);
-          renderSavedTrips();
-        };
-        el.appendChild(item);
-      });
-    }
-
-    function renderSavedPlaces() {
-      const el = document.getElementById("saved-places-list");
-      el.innerHTML = "";
-      if (!savedPlaces.length) {
-        el.innerHTML = `<span style="color:var(--muted);font-size:0.84rem;">No saved places yet. Click ☆ on any stop card to save it here.</span>`;
-        return;
-      }
-      savedPlaces.forEach((p, idx) => {
-        const item = document.createElement("div");
-        item.className = "saved-item";
-        item.innerHTML = `
-          <span><strong>${escapeHtml(p.name)}</strong> <em>(${escapeHtml(p.category || "sight")})</em></span>
-          <button type="button" class="btn" style="padding:3px 8px;font-size:0.75rem;" data-add="1">+ Day ${activeDay}</button>
-          <button type="button" class="btn" style="padding:3px 8px;font-size:0.75rem;color:var(--danger);" data-del="1">✕</button>
-        `;
-        item.querySelector("[data-add]").onclick = () => {
-          const dayPlan = getCurrentDay();
-          if (!dayPlan) return;
-          previousTrip = structuredClone(trip);
-          dayPlan.stops.push({ ...structuredClone(p), id: crypto.randomUUID ? crypto.randomUUID().slice(0, 8) : String(Date.now()) });
-          saveTrip(); render();
-        };
-        item.querySelector("[data-del]").onclick = () => {
-          savedPlaces.splice(idx, 1);
-          saveList(PLACES_KEY, savedPlaces);
-          renderSavedPlaces();
-          render();
-        };
-        el.appendChild(item);
-      });
-    }
-
-    function renderMap(stops) {
-      layerGroup.clearLayers();
-      const valid = stops.filter((s) => Number.isFinite(Number(s.lat)) && Number.isFinite(Number(s.lng)));
-      if (!valid.length) return;
-      const latLngs = valid.map((s) => [Number(s.lat), Number(s.lng)]);
-      if (latLngs.length > 1) {
-        L.polyline(latLngs, { color: "#4f3df5", weight: 4, opacity: 0.85, dashArray: "6 6" }).addTo(layerGroup);
-      }
-      valid.forEach((s, i) => {
-        const icon = L.divIcon({
-          className: "",
-          html: `<div style="width:28px;height:28px;border-radius:50%;background:#4f3df5;color:#fff;font-weight:700;font-size:12px;display:flex;align-items:center;justify-content:center;border:2px solid #fff;box-shadow:0 3px 8px rgba(0,0,0,.28);">${i + 1}</div>`,
-          iconSize: [28, 28], iconAnchor: [14, 14]
-        });
-        L.marker([Number(s.lat), Number(s.lng)], { icon })
-          .bindPopup(`<strong>${i + 1}. ${escapeHtml(s.name)}</strong><br>${escapeHtml(formatTiming(s))} • ${escapeHtml(s.category)}`)
-          .addTo(layerGroup);
-      });
-      map.fitBounds(L.latLngBounds(latLngs), { padding: [44, 44], maxZoom: 15 });
-    }
-
-    function renderStopCard(dayPlan, s, idx) {
-      const card = document.createElement("div");
-      card.className = "stop-card";
-      const starred = isSavedPlace(s.name);
-      card.innerHTML = `
-        <div>
-          <div class="stop-title">
-            <span class="badge">${idx + 1}</span>
-            <span>${escapeHtml(s.name)}</span>
-            <span class="time-pill">${escapeHtml(formatTiming(s))}</span>
-          </div>
-          <div class="meta">
-            <span>${escapeHtml(s.category)}</span>
-            ${typeof s.estimatedCost === "number" ? `<span>${escapeHtml(trip.currency)} ${s.estimatedCost}</span>` : ""}
-          </div>
-          ${s.notes ? `<p class="notes">${escapeHtml(s.notes)}</p>` : ""}
-        </div>
-        <div class="actions">
-          <button type="button" class="${starred ? "star-active" : ""}" data-op="star" title="Save place">${starred ? "★" : "☆"}</button>
-          <button type="button" data-op="up" ${idx === 0 ? "disabled" : ""} title="Move earlier">↑</button>
-          <button type="button" data-op="down" ${idx === dayPlan.stops.length - 1 ? "disabled" : ""} title="Move later">↓</button>
-          <button type="button" class="del" data-op="del" title="Remove">✕</button>
-        </div>
-      `;
-      card.querySelector('[data-op="star"]').onclick = () => {
-        if (isSavedPlace(s.name)) {
-          savedPlaces = savedPlaces.filter((p) => p.name.toLowerCase() !== s.name.toLowerCase());
-        } else {
-          savedPlaces.unshift({
-            name: s.name, category: s.category, lat: s.lat, lng: s.lng,
-            startTime: s.startTime, endTime: s.endTime, durationMins: s.durationMins,
-            estimatedCost: s.estimatedCost, notes: s.notes
-          });
-        }
-        saveList(PLACES_KEY, savedPlaces);
-        render();
-      };
-      card.querySelector('[data-op="up"]').onclick = () => {
-        if (idx === 0) return;
-        previousTrip = structuredClone(trip);
-        const [item] = dayPlan.stops.splice(idx, 1);
-        dayPlan.stops.splice(idx - 1, 0, item);
-        saveTrip(); render();
-      };
-      card.querySelector('[data-op="down"]').onclick = () => {
-        if (idx === dayPlan.stops.length - 1) return;
-        previousTrip = structuredClone(trip);
-        const [item] = dayPlan.stops.splice(idx, 1);
-        dayPlan.stops.splice(idx + 1, 0, item);
-        saveTrip(); render();
-      };
-      card.querySelector('[data-op="del"]').onclick = () => {
-        previousTrip = structuredClone(trip);
-        dayPlan.stops.splice(idx, 1);
-        saveTrip(); render();
-      };
-      return card;
-    }
-
-    function render() {
-      const est = computeEstimatedCost();
-      document.getElementById("budget-est-label").textContent = `est. ${est.toLocaleString()}`;
-
-      // Day tabs + All Days view toggle
-      const tabsEl = document.getElementById("day-tabs");
-      tabsEl.innerHTML = "";
-      const allBtn = document.createElement("button");
-      allBtn.type = "button";
-      allBtn.textContent = "All Days";
-      if (viewAllDays) allBtn.className = "active";
-      allBtn.onclick = () => { viewAllDays = true; render(); };
-      tabsEl.appendChild(allBtn);
-
-      trip.days.forEach((d) => {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.textContent = `Day ${d.day}: ${d.title || "Journey"}`;
-        if (!viewAllDays && d.day === activeDay) btn.className = "active";
-        btn.onclick = () => { viewAllDays = false; activeDay = d.day; render(); };
-        tabsEl.appendChild(btn);
-      });
-
-      const addDayBtn = document.createElement("button");
-      addDayBtn.type = "button";
-      addDayBtn.className = "add-day-btn";
-      addDayBtn.textContent = "+ Day";
-      addDayBtn.onclick = () => {
-        previousTrip = structuredClone(trip);
-        const nextNum = Math.max(0, ...trip.days.map((d) => d.day)) + 1;
-        trip.days.push({ day: nextNum, title: `Day ${nextNum}`, stops: [] });
-        viewAllDays = false;
-        activeDay = nextNum;
-        syncSetupInputs(); saveTrip(); render();
-      };
-      tabsEl.appendChild(addDayBtn);
-
-      const daysToRender = viewAllDays ? trip.days : [getCurrentDay()].filter(Boolean);
-      const stopsForMap = daysToRender.flatMap((d) => d.stops || []);
-      const totalStops = stopsForMap.length;
-      const totalDist = daysToRender.reduce((sum, d) => sum + dayDistanceKm(d.stops || []), 0);
-      const totalCost = stopsForMap.reduce((sum, s) => sum + (Number(s.estimatedCost) || 0), 0);
-
-      document.getElementById("day-stats").innerHTML = `
-        <span class="stat-chip"><strong>${totalStops}</strong> stops</span>
-        <span class="stat-chip"><strong>${totalDist.toFixed(1)} km</strong> route</span>
-        <span class="stat-chip"><strong>${trip.currency} ${totalCost.toLocaleString()}</strong> ${viewAllDays ? "trip" : "day"} cost</span>
-        <span class="stat-chip"><strong>${escapeHtml(trip.mode)}</strong></span>
-      `;
-
-      const container = document.getElementById("journey-container");
-      container.innerHTML = "";
-
-      if (totalStops === 0 && !trip.origin && !trip.destination) {
-        container.innerHTML = `
-          <div class="empty-state">
-            <strong>No itinerary yet</strong>
-            Enter your starting point and destination above, then click <b>Route It</b> to build your day-by-day journey.
-          </div>
-        `;
-      } else {
-        daysToRender.forEach((d) => {
-          const group = document.createElement("div");
-          group.className = "day-group";
-          const dDist = dayDistanceKm(d.stops || []);
-          const dCost = (d.stops || []).reduce((sum, s) => sum + (Number(s.estimatedCost) || 0), 0);
-          group.innerHTML = `
-            <div class="day-group-header">
-              <span>Day ${d.day}: ${escapeHtml(d.title || "Journey")}</span>
-              <span class="day-group-meta">${(d.stops || []).length} stops • ${dDist.toFixed(1)} km • ${trip.currency} ${dCost.toLocaleString()}</span>
-            </div>
-          `;
-          const list = document.createElement("div");
-          list.className = "stops";
-          if (!d.stops || d.stops.length === 0) {
-            list.innerHTML = `<div class="empty-state" style="padding:16px;">No stops scheduled for Day ${d.day} yet. Click <b>Route It</b>, use <b>+ Manual Stop</b>, or ask AI to add a stop.</div>`;
-          } else {
-            d.stops.forEach((s, idx) => list.appendChild(renderStopCard(d, s, idx)));
-          }
-          group.appendChild(list);
-          container.appendChild(group);
-        });
-      }
-
-      document.getElementById("undo-btn").style.display = previousTrip ? "inline-block" : "none";
-      renderMap(stopsForMap);
-    }
-
-    // Route It -> calls /api/plan-trip (with fallback to /api/modify-trip)
-    document.getElementById("route-form").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const routeBtn = document.getElementById("route-btn");
-      const statusEl = document.getElementById("status-text");
-
-      const origin = document.getElementById("inp-origin").value.trim();
-      const destination = document.getElementById("inp-destination").value.trim();
-      const travellers = Math.max(1, Number(document.getElementById("inp-travellers").value) || 1);
-      const daysCount = Math.max(1, Math.min(14, Number(document.getElementById("inp-days").value) || 1));
-      const mode = document.getElementById("inp-mode").value;
-      const pace = document.getElementById("inp-pace").value;
-      const totalBudget = Number(document.getElementById("inp-budget").value) || 0;
-      const comments = document.getElementById("inp-comments").value.trim();
-
-      if (!origin || !destination) return;
-
-      const snapshot = structuredClone(trip);
-      trip.origin = origin;
-      trip.destination = destination;
-      trip.travellers = travellers;
-      trip.mode = mode;
-      trip.pace = pace;
-      trip.totalBudget = totalBudget;
-      trip.comments = comments;
-      trip.title = `${origin} → ${destination}`;
-      trip.days = Array.from({ length: daysCount }, (_, i) => ({
-        day: i + 1,
-        title: `Day ${i + 1}`,
-        stops: trip.days[i]?.stops ? [] : []
-      }));
-      activeDay = 1;
-      viewAllDays = true;
-
-      routeBtn.disabled = true;
-      routeBtn.textContent = "Routing...";
-      statusEl.textContent = `Planning ${daysCount}-day itinerary from ${origin} to ${destination}...`;
-
-      try {
-        // Primary: dedicated trip planning endpoint
-        let res = await fetch(`${API_BASE_URL}/api/plan-trip`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            origin, destination, days: daysCount, travellers,
-            mode, pace, totalBudget, comments, currency: "INR"
-          })
-        });
-
-        // Fallback: use /api/modify-trip if /api/plan-trip is not deployed yet
-        if (res.status === 404 || res.status === 405) {
-          const prompt = `Create a ${daysCount}-day itinerary from ${origin} to ${destination} for ${travellers} Pax via ${mode}, ${pace} pace, budget INR ${totalBudget}. ${comments ? "Rules: " + comments : ""}`;
-          res = await fetch(`${API_BASE_URL}/api/modify-trip`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ instruction: prompt, currentTrip: trip, activeDay: 1 })
-          });
-        }
-
-        if (!res.ok) {
-          const err = await res.json().catch(() => ({}));
-          throw new Error(err.detail || `Server error (${res.status})`);
-        }
-
-        const data = await res.json();
-        previousTrip = snapshot;
-        if (data.trip && Array.isArray(data.trip.days)) {
-          trip = { ...trip, ...data.trip };
-        }
-        archiveCurrentTrip();
-        saveTrip();
-        statusEl.textContent = data.assistantNote || `Itinerary ready for ${trip.title}.`;
-        render();
-      } catch (err) {
-        archiveCurrentTrip();
-        saveTrip();
-        render();
-        statusEl.textContent = `Could not reach backend (${err.message}). Route preferences are saved—add stops manually or retry.`;
-      } finally {
-        routeBtn.disabled = false;
-        routeBtn.textContent = "Route It";
-      }
-    });
-
-    // Manual Add Stop
-    document.getElementById("manual-form").addEventListener("submit", (e) => {
-      e.preventDefault();
-      const dayPlan = getCurrentDay(); if (!dayPlan) return;
-      const last = dayPlan.stops[dayPlan.stops.length - 1];
-      previousTrip = structuredClone(trip);
-      dayPlan.stops.push({
-        id: crypto.randomUUID ? crypto.randomUUID().slice(0, 8) : String(Date.now()),
-        name: document.getElementById("m-name").value.trim(),
-        category: document.getElementById("m-cat").value,
-        startTime: document.getElementById("m-start").value || undefined,
-        endTime: document.getElementById("m-end").value || undefined,
-        durationMins: 60,
-        estimatedCost: Number(document.getElementById("m-cost").value) || 0,
-        lat: last && Number.isFinite(Number(last.lat)) ? Number(last.lat) + 0.006 : undefined,
-        lng: last && Number.isFinite(Number(last.lng)) ? Number(last.lng) + 0.006 : undefined,
-        notes: ""
-      });
-      e.target.reset();
-      archiveCurrentTrip();
-      saveTrip(); render();
-    });
-
-    // AI Edit active day
-    document.getElementById("ai-form").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const input = document.getElementById("instruction-input");
-      const statusEl = document.getElementById("status-text");
-      const applyBtn = document.getElementById("apply-btn");
-      const baseInstruction = input.value.trim();
-      if (!baseInstruction) return;
-
-      const extras = [
-        trip.comments ? `Rules: ${trip.comments}` : "",
-        trip.travellers ? `${trip.travellers} Pax` : "",
-        trip.mode || "",
-        trip.pace ? `${trip.pace} pace` : "",
-        trip.totalBudget ? `Budget INR ${trip.totalBudget}` : ""
-      ].filter(Boolean).join(" | ");
-      const instruction = extras ? `${baseInstruction} (${extras})` : baseInstruction;
-
-      applyBtn.disabled = true;
-      applyBtn.textContent = "Deciding...";
-      statusEl.textContent = "Sending request to Render backend...";
-      try {
-        const snapshot = structuredClone(trip);
-        const res = await fetch(`${API_BASE_URL}/api/modify-trip`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ instruction, currentTrip: trip, activeDay })
-        });
-        if (!res.ok) {
-          const err = await res.json().catch(() => ({}));
-          throw new Error(err.detail || `Server error (${res.status})`);
-        }
-        const data = await res.json();
-        previousTrip = snapshot;
-        trip = { ...trip, ...data.trip };
-        archiveCurrentTrip();
-        saveTrip();
-        input.value = "";
-        statusEl.textContent = data.assistantNote || "Itinerary updated.";
-        render();
-      } catch (err) {
-        statusEl.textContent = err.message || "Request failed. Check backend URL and CORS.";
-      } finally {
-        applyBtn.disabled = false;
-        applyBtn.textContent = "Apply AI Edit";
-      }
-    });
-
-    // Export / Import / Undo / Clear
-    document.getElementById("export-btn").onclick = () => {
-      const blob = new Blob([JSON.stringify(trip, null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob), a = document.createElement("a");
-      a.href = url;
-      a.download = `${(trip.title || "wander-itinerary").toLowerCase().replace(/[^a-z0-9]+/g, "-")}.json`;
-      a.click(); URL.revokeObjectURL(url);
-    };
-    document.getElementById("import-btn").onclick = () => document.getElementById("import-file").click();
-    document.getElementById("import-file").onchange = (e) => {
-      const file = e.target.files[0]; if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        try {
-          const parsed = JSON.parse(reader.result);
-          if (!Array.isArray(parsed.days)) throw new Error("Invalid trip file.");
-          previousTrip = structuredClone(trip);
-          trip = { ...createEmptyTrip(), ...parsed };
-          activeDay = trip.days[0]?.day || 1;
-          viewAllDays = true;
-          archiveCurrentTrip();
-          syncSetupInputs(); saveTrip(); render();
-        } catch {
-          document.getElementById("status-text").textContent = "Could not import invalid JSON file.";
-        }
-      };
-      reader.readAsText(file);
-    };
-    document.getElementById("undo-btn").onclick = () => {
-      if (!previousTrip) return;
-      trip = previousTrip; previousTrip = null;
-      syncSetupInputs(); saveTrip(); render();
-    };
-    document.getElementById("clear-btn").onclick = () => {
-      previousTrip = structuredClone(trip);
-      trip = createEmptyTrip();
-      activeDay = 1;
-      viewAllDays = false;
-      syncSetupInputs(); saveTrip(); render();
-      document.getElementById("status-text").textContent = "Cleared. Enter a new route above to begin.";
-    };
-
-    syncSetupInputs();
-    render();
-  </script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="./app.js"></script>
 </body>
 </html>
